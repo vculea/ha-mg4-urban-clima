@@ -77,7 +77,29 @@ class Mg4UrbanClimaCard extends LitElement {
     const entity = Object.keys(hass.states).find(
       (id) => id.startsWith('sensor.') && 'weekly_schedules' in (hass.states[id].attributes ?? {}) && 'max_starts' in hass.states[id].attributes,
     );
-    return { entity: entity ?? '' };
+    const find = (domain: string, terms: string[], excluded: string[] = []): string | undefined =>
+      Object.keys(hass.states).find((id) => {
+        if (!id.startsWith(`${domain}.`)) return false;
+        const selected = hass.states[id];
+        const searchable = `${id} ${selected.attributes?.friendly_name ?? ''}`.toLowerCase();
+        return terms.some((term) => searchable.includes(term))
+          && !excluded.some((term) => searchable.includes(term));
+      });
+
+    return {
+      entity: entity ?? '',
+      battery_soc: find('sensor', ['state_of_charge', 'battery percentage', ' battery soc', 'battery_soc']),
+      battery_energy: find('sensor', ['battery energy', 'battery_energy', ' energy battery']),
+      battery_capacity: find('sensor', ['battery capacity', 'battery_capacity', ' usable capacity']),
+      battery_range: find('sensor', ['estimated range', 'battery range', 'range'], ['charging', 'charging range']),
+      charging_eta: find('sensor', ['charge completion', 'completion estimate', 'charging eta', 'charging time']),
+      charging_state: find('sensor', ['charge readiness', 'charging state', 'charge status ready', 'ready now']),
+      charging_status: find('sensor', ['charging status', 'charger status']),
+      charging_power: find('sensor', ['charging power', 'charge power']),
+      charger_switch: find('switch', ['charger charging', 'charging switch']),
+      current_limit: find('number', ['charger current', 'current limit']),
+      grid_power: find('sensor', ['grid power', 'retea power', 'network power']),
+    };
   }
 
   setConfig(config: CardConfig): void {
@@ -176,20 +198,20 @@ class Mg4UrbanClimaCard extends LitElement {
                     ${batteryEnergy || batteryCapacity || batteryRange
                       ? html`<span class="detail">
                           ${batteryEnergy || batteryCapacity
-                            ? html`${batteryEnergy}${batteryCapacity ? html` / ${batteryCapacity}` : nothing}`
-                            : nothing}
-                          ${batteryRange
-                            ? html`${batteryEnergy || batteryCapacity ? ' · ' : nothing}${t.range}: ${batteryRange}`
+                        ? html`${batteryEnergy}${batteryEnergy && batteryCapacity ? ' / ' : nothing}${batteryCapacity}`
                             : nothing}
                         </span>`
                       : nothing}
                   </div>
-                  <strong class="charge-value">${valueOf(this._config.battery_soc)}</strong>
+                  <strong class="charge-value">
+                    ${valueOf(this._config.battery_soc)}
+                    ${batteryRange ? html` <span class="charge-secondary">~ ${batteryRange}</span>` : nothing}
+                  </strong>
                 </div>`
               : nothing}
             ${this._config.charging_eta || this._config.charging_state
               ? html`<div class="charge-row">
-                  <ha-icon class="charge-icon" icon="mdi:timer-sand" aria-hidden="true"></ha-icon>
+                  <ha-icon class="charge-icon" icon="mdi:dna" aria-hidden="true"></ha-icon>
                   <div class="charge-label">
                     <span>${t.charging}</span>
                     ${this._config.charging_state
@@ -517,25 +539,31 @@ class Mg4UrbanClimaCard extends LitElement {
     .panel-content {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 0;
       padding: 0 14px 14px;
     }
     .charge-row {
       display: flex;
       align-items: center;
       gap: 12px;
-      min-height: 48px;
-      padding: 8px 10px;
-      border-radius: 9px;
-      background: color-mix(in srgb, var(--primary-color) 5%, var(--card-background-color));
+      min-height: 72px;
+      padding: 10px 4px;
+      border-radius: 0;
+      background: transparent;
+    }
+    .charge-row + .charge-row {
+      border-top: 1px solid color-mix(in srgb, var(--divider-color) 55%, transparent);
     }
     .charge-icon {
       flex: 0 0 24px;
       color: var(--primary-color);
-      --mdc-icon-size: 22px;
+      --mdc-icon-size: 30px;
     }
     .battery-icon {
       color: var(--success-color, #43a047);
+      width: 32px;
+      height: 32px;
+      --mdc-icon-size: 32px;
     }
     .charge-label {
       display: flex;
@@ -543,13 +571,17 @@ class Mg4UrbanClimaCard extends LitElement {
       flex-direction: column;
       gap: 2px;
       min-width: 0;
+      font-size: 1.05em;
     }
     .charge-value {
       flex: 0 0 auto;
       color: var(--primary-text-color);
-      font-size: 1.05em;
+      font-size: 1.35em;
       text-align: end;
       overflow-wrap: anywhere;
+    }
+    .charge-secondary {
+      font-weight: 400;
     }
     .power-value {
       color: var(--success-color, #43a047);

@@ -13,6 +13,7 @@ The Marketplace is built into Home Assistant 2026.11 and newer. To add this repo
 3. Open **MG4 Urban Clima** in the Marketplace and select **Install**. The setup flow opens after installation. If you close it, go to **Settings → Devices & services → Add integration → MG4 Urban Clima**.
 4. Pick any entity of the car; the others are found automatically and shown for review. Correct anything that is wrong.
 5. Add the card to a dashboard: **Add card → MG4 Urban Clima**, then pick the *Session* sensor. The card is served by the integration; no extra resource is needed.
+   Charging entities are discovered automatically where possible and can be reviewed or corrected in the card editor.
 
 See the [Home Assistant Marketplace documentation](https://www.home-assistant.io/integrations/marketplace/) for details.
 
