@@ -48,6 +48,33 @@ interface WeeklySchedule {
   enabled?: boolean;
 }
 
+function inferCardConfig(hass: Hass | undefined, entity?: string): CardConfig {
+  if (!hass) return {};
+  const find = (domain: string, terms: string[], excluded: string[] = []): string | undefined =>
+    Object.keys(hass.states).find((id) => {
+      if (!id.startsWith(`${domain}.`)) return false;
+      const selected = hass.states[id];
+      const searchable = `${id} ${selected.attributes?.friendly_name ?? ''}`.toLowerCase();
+      return terms.some((term) => searchable.includes(term))
+        && !excluded.some((term) => searchable.includes(term));
+    });
+
+  return {
+    entity,
+    battery_soc: find('sensor', ['state_of_charge', 'battery percentage', 'battery_soc', 'soc']),
+    battery_energy: find('sensor', ['battery energy', 'battery_energy', 'energy battery']),
+    battery_capacity: find('sensor', ['battery capacity', 'battery_capacity', 'usable capacity']),
+    battery_range: find('sensor', ['estimated range', 'battery range', 'battery_range', 'range'], ['charging', 'charging_range']),
+    charging_eta: find('sensor', ['charge completion', 'completion estimate', 'charging eta', 'time to full', 'finish time']),
+    charging_state: find('sensor', ['charge readiness', 'charging state', 'charging readiness', 'ready now']),
+    charging_status: find('sensor', ['charging status', 'charge status', 'charger status']),
+    charging_power: find('sensor', ['charging power', 'charge power', 'charging_power']),
+    charger_switch: find('switch', ['charger charging', 'charging switch', 'charge switch']),
+    current_limit: find('number', ['charger current', 'current limit', 'charging current']),
+    grid_power: find('sensor', ['grid power', 'retea power', 'network power', 'power grid']),
+  };
+}
+
 class Mg4UrbanClimaCard extends LitElement {
   static properties = {
     hass: { attribute: false },
@@ -60,7 +87,22 @@ class Mg4UrbanClimaCard extends LitElement {
     _weeklyDays: { state: true },
   };
 
-  hass?: Hass;
+  private _hass?: Hass;
+  get hass(): Hass | undefined {
+    return this._hass;
+  }
+  set hass(value: Hass | undefined) {
+    const old = this._hass;
+    this._hass = value;
+    if (value && !old) {
+      const inferred = inferCardConfig(value, this._config.entity);
+      const explicit = Object.fromEntries(
+        Object.entries(this._config).filter(([, selected]) => selected !== undefined && selected !== ''),
+      ) as CardConfig;
+      this._config = { ...inferred, ...explicit };
+    }
+    this.requestUpdate('hass', old);
+  }
   private _config: CardConfig = {};
   private _error = '';
   private _busy = false;
@@ -77,29 +119,7 @@ class Mg4UrbanClimaCard extends LitElement {
     const entity = Object.keys(hass.states).find(
       (id) => id.startsWith('sensor.') && 'weekly_schedules' in (hass.states[id].attributes ?? {}) && 'max_starts' in hass.states[id].attributes,
     );
-    const find = (domain: string, terms: string[], excluded: string[] = []): string | undefined =>
-      Object.keys(hass.states).find((id) => {
-        if (!id.startsWith(`${domain}.`)) return false;
-        const selected = hass.states[id];
-        const searchable = `${id} ${selected.attributes?.friendly_name ?? ''}`.toLowerCase();
-        return terms.some((term) => searchable.includes(term))
-          && !excluded.some((term) => searchable.includes(term));
-      });
-
-    return {
-      entity: entity ?? '',
-      battery_soc: find('sensor', ['state_of_charge', 'battery percentage', ' battery soc', 'battery_soc']),
-      battery_energy: find('sensor', ['battery energy', 'battery_energy', ' energy battery']),
-      battery_capacity: find('sensor', ['battery capacity', 'battery_capacity', ' usable capacity']),
-      battery_range: find('sensor', ['estimated range', 'battery range', 'range'], ['charging', 'charging range']),
-      charging_eta: find('sensor', ['charge completion', 'completion estimate', 'charging eta', 'charging time']),
-      charging_state: find('sensor', ['charge readiness', 'charging state', 'charge status ready', 'ready now']),
-      charging_status: find('sensor', ['charging status', 'charger status']),
-      charging_power: find('sensor', ['charging power', 'charge power']),
-      charger_switch: find('switch', ['charger charging', 'charging switch']),
-      current_limit: find('number', ['charger current', 'current limit']),
-      grid_power: find('sensor', ['grid power', 'retea power', 'network power']),
-    };
+    return inferCardConfig(hass, entity);
   }
 
   setConfig(config: CardConfig): void {
@@ -868,7 +888,22 @@ class Mg4UrbanClimaCard extends LitElement {
 class Mg4UrbanClimaCardEditor extends LitElement {
   static properties = { hass: { attribute: false }, _config: { state: true } };
 
-  hass?: Hass;
+  private _hass?: Hass;
+  get hass(): Hass | undefined {
+    return this._hass;
+  }
+  set hass(value: Hass | undefined) {
+    const old = this._hass;
+    this._hass = value;
+    if (value && !old) {
+      const inferred = inferCardConfig(value, this._config.entity);
+      const explicit = Object.fromEntries(
+        Object.entries(this._config).filter(([, selected]) => selected !== undefined && selected !== ''),
+      ) as CardConfig;
+      this._config = { ...inferred, ...explicit };
+    }
+    this.requestUpdate('hass', old);
+  }
   private _config: CardConfig = {};
 
   setConfig(config: CardConfig): void {
