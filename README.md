@@ -1,1 +1,53 @@
-# ha-mg4-urban-clima
+# MG4 Urban Clima
+
+A Home Assistant custom integration that starts the climate of an **MG4 EV Urban** once, at a date and time you choose, to a temperature you choose. It drives the entities of the [MG SAIC](https://github.com/townsmcp/mg-saic-ha) integration, which must already be installed and working.
+
+It is a one-off schedule: you set the start, the temperature and arm it. After the run (or a miss, or a cancel) it disarms itself; arm again for the next use.
+
+## Install (HACS)
+
+1. HACS → ⋮ → **Custom repositories** → add `https://github.com/vculea/ha-mg4-urban-clima`, category **Integration**.
+2. Install **MG4 Urban Clima** and restart Home Assistant (minimum version 2026.11.0).
+3. **Settings → Devices & services → Add integration → MG4 Urban Clima.** Pick any entity of the car; the others are found automatically and shown for review. Correct anything that is wrong.
+4. Add the card to a dashboard: **Add card → MG4 Urban Clima**, then pick the *Session* sensor. The card is served by the integration; no extra resource is needed.
+
+## What you get
+
+| Entity | Purpose |
+|---|---|
+| `datetime` *Start* | When the climate **starts** (not when the target must be reached) |
+| `number` *Target temperature* | Range and step follow the car's climate entity |
+| `switch` *Armed* | Arm / cancel the schedule |
+| `sensor` *Session* | `idle`, `armed`, `refreshing`, `running`, with the details as attributes |
+| `sensor` *Last result* | How the last session ended, with the explanation in `message` |
+
+Actions: `mg4_urban_clima.arm` (`start`, optional `temperature`) and `mg4_urban_clima.cancel`, both targeting the *Session* sensor.
+
+## How a session runs
+
+1. At the start time it asks the car to refresh (MG SAIC's *Update vehicle data* button) and waits for **live** data whose interior temperature was written after the refresh. If that does not happen it retries a few times, then stops and notifies you.
+2. It starts only if the car is locked, all doors are closed, nobody else has the climate on, and the battery is at least 20% (not required when plugged in). If the car is already at the target (heating: at or above it; cooling: at or below it, no tolerance) nothing is sent.
+3. It sets the target temperature, then switches the air conditioning on, and checks the car's *Command errors* event.
+4. The car ends a remote run by itself after about 10 minutes. A little after that it refreshes again: target reached → done; otherwise it starts again, up to the start limit (default 2) and the session ceiling (default 60 minutes).
+5. If the car is unlocked, a door opens, someone else controls the climate, the data cannot be trusted, or a command is refused or unconfirmed, it **hands control back**: no further commands, and a persistent notification says why.
+
+Limits (start count, minimum battery, session length, refresh attempts) are in the integration's options.
+
+## Things to know
+
+- **The car limits remote commands** (about three between key starts, and stopping uses one). The start limit of 2 leaves room to stop, but the car may already have used its budget. It is not possible to read the budget; the integration tries, and stops at the first refusal.
+- The 60-minute session length is a ceiling, not a promise that the car accepts commands for that long.
+- Unlocking, doors and temperature are only known as of the car's last update, so a short change between updates can be missed.
+- If Home Assistant is down at the start time the run is **missed**, not run late, and you are notified. A session cut short by a restart is not resumed.
+- Sending a command does not prove the car obeyed. The integration checks the air-conditioning state and the error event, but test it yourself on the car first.
+
+## Development
+
+```
+python -m venv .venv
+.venv/bin/pip install -r requirements_test.txt
+.venv/bin/pytest
+cd card && npm ci && npm run typecheck && npm test && npm run build
+```
+
+`npm run build` writes the committed card into `custom_components/mg4_urban_clima/frontend/`; CI fails if it differs from the source.

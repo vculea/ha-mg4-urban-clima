@@ -1,0 +1,161 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Car",
+        "description": "Pick any entity of the car from the MG SAIC integration. The other entities are found automatically and shown on the next step.",
+        "data": {
+          "name": "Name",
+          "car_entity": "Any entity of the car"
+        },
+        "data_description": {
+          "name": "For example \"MG4\"."
+        }
+      },
+      "entities": {
+        "title": "Review entities",
+        "description": "These were detected automatically; correct anything that is wrong.",
+        "data": {
+          "refresh_button": "Update vehicle data button",
+          "climate": "Climate",
+          "temperature_entity": "Interior temperature",
+          "target_number": "Climate target temperature",
+          "ac_switch": "Air conditioning switch",
+          "freshness_entity": "Data freshness",
+          "refreshing_entity": "Data refresh in progress",
+          "soc_entity": "Battery level",
+          "plug_entity": "Charging gun connected",
+          "lock_entity": "Lock",
+          "door_entities": "Doors",
+          "error_event": "Command errors"
+        },
+        "data_description": {
+          "refreshing_entity": "Optional. Without it, only the freshness and the temperature's own timestamp are used.",
+          "plug_entity": "Optional. Without it the car is always treated as not plugged in, so the battery minimum always applies.",
+          "door_entities": "All four doors."
+        }
+      }
+    },
+    "error": {
+      "climate_not_found": "This climate entity does not exist."
+    },
+    "abort": {
+      "already_configured": "This car is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Entities and limits",
+        "data": {
+          "refresh_button": "Update vehicle data button",
+          "climate": "Climate",
+          "temperature_entity": "Interior temperature",
+          "target_number": "Climate target temperature",
+          "ac_switch": "Air conditioning switch",
+          "freshness_entity": "Data freshness",
+          "refreshing_entity": "Data refresh in progress",
+          "soc_entity": "Battery level",
+          "plug_entity": "Charging gun connected",
+          "lock_entity": "Lock",
+          "door_entities": "Doors",
+          "error_event": "Command errors",
+          "max_starts": "Maximum starts per session",
+          "min_battery": "Minimum battery when not plugged in",
+          "max_session_minutes": "Maximum session length",
+          "refresh_attempts": "Data refresh attempts",
+          "refresh_timeout_seconds": "Wait per refresh attempt"
+        },
+        "data_description": {
+          "max_starts": "The car only accepts a few remote commands between key starts, and stopping uses one too. Two leaves room to stop.",
+          "max_session_minutes": "A ceiling, not a promise that the car accepts commands for that long."
+        }
+      }
+    },
+    "error": {
+      "climate_not_found": "This climate entity does not exist."
+    }
+  },
+  "entity": {
+    "datetime": {
+      "start": {
+        "name": "Start"
+      }
+    },
+    "number": {
+      "target_temperature": {
+        "name": "Target temperature"
+      }
+    },
+    "switch": {
+      "armed": {
+        "name": "Armed"
+      }
+    },
+    "sensor": {
+      "session": {
+        "name": "Session",
+        "state": {
+          "idle": "Idle",
+          "armed": "Armed",
+          "refreshing": "Refreshing data",
+          "running": "Climate running"
+        }
+      },
+      "last_result": {
+        "name": "Last result",
+        "state": {
+          "target_reached": "Target reached",
+          "already_at_target": "Already at target",
+          "time_limit": "Time limit reached",
+          "max_starts": "Start limit reached",
+          "cancelled": "Cancelled",
+          "missed": "Missed",
+          "interrupted": "Interrupted",
+          "manual_control": "Climate controlled elsewhere",
+          "unlocked": "Car unlocked",
+          "door_open": "Door open",
+          "low_battery": "Battery too low",
+          "unreliable_data": "Unreliable data",
+          "command_refused": "Command refused",
+          "command_unconfirmed": "Command not confirmed",
+          "error": "Error"
+        }
+      }
+    }
+  },
+  "services": {
+    "arm": {
+      "name": "Arm",
+      "description": "Schedules one climate run. Arming is used up by the run; arm again for the next one.",
+      "fields": {
+        "start": {
+          "name": "Start",
+          "description": "When the climate is to start, not when the target is to be reached."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "Target temperature. Leave empty to keep the current one."
+        }
+      }
+    },
+    "cancel": {
+      "name": "Cancel",
+      "description": "Disarms the schedule and ends a running session without sending further commands."
+    }
+  },
+  "exceptions": {
+    "session_running": {
+      "message": "A session is running; wait for it to end or cancel it."
+    },
+    "start_in_past": {
+      "message": "The start time must be in the future."
+    },
+    "start_missing": {
+      "message": "Set the start time first."
+    },
+    "temperature_out_of_range": {
+      "message": "The temperature must be between {min} and {max} °C."
+    }
+  }
+}

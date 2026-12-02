@@ -1,0 +1,161 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mașina",
+        "description": "Alege orice entitate a mașinii din integrarea MG SAIC. Celelalte entități sunt găsite automat și afișate la pasul următor.",
+        "data": {
+          "name": "Nume",
+          "car_entity": "Orice entitate a mașinii"
+        },
+        "data_description": {
+          "name": "De exemplu „MG4”."
+        }
+      },
+      "entities": {
+        "title": "Verifică entitățile",
+        "description": "Acestea au fost detectate automat; corectează ce nu este în regulă.",
+        "data": {
+          "refresh_button": "Buton actualizare date mașină",
+          "climate": "Climatizare",
+          "temperature_entity": "Temperatură interioară",
+          "target_number": "Temperatură țintă climatizare",
+          "ac_switch": "Comutator aer condiționat",
+          "freshness_entity": "Prospețimea datelor",
+          "refreshing_entity": "Actualizare date în curs",
+          "soc_entity": "Nivel baterie",
+          "plug_entity": "Conector încărcare conectat",
+          "lock_entity": "Încuietoare",
+          "door_entities": "Uși",
+          "error_event": "Erori comenzi"
+        },
+        "data_description": {
+          "refreshing_entity": "Opțional. Fără ea se folosesc doar prospețimea și marcajul de timp al temperaturii.",
+          "plug_entity": "Opțional. Fără ea mașina este considerată mereu neconectată, deci pragul minim de baterie se aplică mereu.",
+          "door_entities": "Toate cele patru uși."
+        }
+      }
+    },
+    "error": {
+      "climate_not_found": "Această entitate de climatizare nu există."
+    },
+    "abort": {
+      "already_configured": "Această mașină este deja configurată."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Entități și limite",
+        "data": {
+          "refresh_button": "Buton actualizare date mașină",
+          "climate": "Climatizare",
+          "temperature_entity": "Temperatură interioară",
+          "target_number": "Temperatură țintă climatizare",
+          "ac_switch": "Comutator aer condiționat",
+          "freshness_entity": "Prospețimea datelor",
+          "refreshing_entity": "Actualizare date în curs",
+          "soc_entity": "Nivel baterie",
+          "plug_entity": "Conector încărcare conectat",
+          "lock_entity": "Încuietoare",
+          "door_entities": "Uși",
+          "error_event": "Erori comenzi",
+          "max_starts": "Număr maxim de porniri per sesiune",
+          "min_battery": "Baterie minimă când nu este conectată",
+          "max_session_minutes": "Durata maximă a sesiunii",
+          "refresh_attempts": "Încercări de actualizare a datelor",
+          "refresh_timeout_seconds": "Așteptare per încercare de actualizare"
+        },
+        "data_description": {
+          "max_starts": "Mașina acceptă doar câteva comenzi la distanță între pornirile cu cheia, iar oprirea consumă și ea una. Două lasă loc pentru oprire.",
+          "max_session_minutes": "Un plafon, nu o garanție că mașina acceptă comenzi atât timp."
+        }
+      }
+    },
+    "error": {
+      "climate_not_found": "Această entitate de climatizare nu există."
+    }
+  },
+  "entity": {
+    "datetime": {
+      "start": {
+        "name": "Pornire"
+      }
+    },
+    "number": {
+      "target_temperature": {
+        "name": "Temperatură țintă"
+      }
+    },
+    "switch": {
+      "armed": {
+        "name": "Armat"
+      }
+    },
+    "sensor": {
+      "session": {
+        "name": "Sesiune",
+        "state": {
+          "idle": "Inactiv",
+          "armed": "Armat",
+          "refreshing": "Se actualizează datele",
+          "running": "Climatizare pornită"
+        }
+      },
+      "last_result": {
+        "name": "Ultimul rezultat",
+        "state": {
+          "target_reached": "Țintă atinsă",
+          "already_at_target": "Deja la țintă",
+          "time_limit": "Limită de timp atinsă",
+          "max_starts": "Limită de porniri atinsă",
+          "cancelled": "Anulat",
+          "missed": "Ratat",
+          "interrupted": "Întrerupt",
+          "manual_control": "Climatizare controlată din altă parte",
+          "unlocked": "Mașină descuiată",
+          "door_open": "Ușă deschisă",
+          "low_battery": "Baterie prea scăzută",
+          "unreliable_data": "Date nefiabile",
+          "command_refused": "Comandă refuzată",
+          "command_unconfirmed": "Comandă neconfirmată",
+          "error": "Eroare"
+        }
+      }
+    }
+  },
+  "services": {
+    "arm": {
+      "name": "Armare",
+      "description": "Programează o singură pornire a climatizării. Armarea se consumă la rulare; armează din nou pentru următoarea.",
+      "fields": {
+        "start": {
+          "name": "Pornire",
+          "description": "Când pornește climatizarea, nu când trebuie atinsă temperatura."
+        },
+        "temperature": {
+          "name": "Temperatură",
+          "description": "Temperatura țintă. Lasă gol pentru a o păstra pe cea curentă."
+        }
+      }
+    },
+    "cancel": {
+      "name": "Anulare",
+      "description": "Dezarmează programarea și încheie o sesiune în curs fără a mai trimite comenzi."
+    }
+  },
+  "exceptions": {
+    "session_running": {
+      "message": "O sesiune este în curs; așteaptă să se încheie sau anuleaz-o."
+    },
+    "start_in_past": {
+      "message": "Ora de pornire trebuie să fie în viitor."
+    },
+    "start_missing": {
+      "message": "Setează mai întâi ora de pornire."
+    },
+    "temperature_out_of_range": {
+      "message": "Temperatura trebuie să fie între {min} și {max} °C."
+    }
+  }
+}

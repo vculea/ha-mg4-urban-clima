@@ -1,0 +1,21 @@
+{
+  "domain": "mg4_urban_clima",
+  "name": "MG4 Urban Clima",
+  "after_dependencies": [
+    "frontend"
+  ],
+  "codeowners": [
+    "@vculea"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http",
+    "persistent_notification"
+  ],
+  "documentation": "https://github.com/vculea/ha-mg4-urban-clima",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/vculea/ha-mg4-urban-clima/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
