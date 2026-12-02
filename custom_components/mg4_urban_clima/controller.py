@@ -120,6 +120,7 @@ class ClimateController:
         self._timer: CALLBACK_TYPE | None = None
         self._task: asyncio.Task | None = None
         self._unwatch: CALLBACK_TYPE | None = None
+        self._temperature_watchers: list[CALLBACK_TYPE] = []
         self._cancel_reason: tuple[str, dict[str, Any]] | None = None
         self._owned = False
 
@@ -156,9 +157,42 @@ class ClimateController:
         for listener in list(self._listeners):
             listener()
 
+    def _watch_temperatures(self) -> None:
+        """Keep both displayed temperatures live while idle or armed."""
+        entities = [
+            entity_id
+            for entity_id in (
+                self._entity(CONF_TEMPERATURE),
+                self._entity(CONF_EXTERIOR_TEMPERATURE),
+            )
+            if entity_id
+        ]
+
+        @callback
+        def _temperature_changed(_event: Event) -> None:
+            self.temperature = self._temperature()
+            self._changed()
+
+        if entities:
+            self._temperature_watchers = [
+                async_track_state_change_event(
+                    self.hass, entities, _temperature_changed
+                ),
+                async_track_state_report_event(
+                    self.hass, entities, _temperature_changed
+                ),
+            ]
+
+    def _stop_watching_temperatures(self) -> None:
+        for unsubscribe in self._temperature_watchers:
+            unsubscribe()
+        self._temperature_watchers = []
+
     # --- lifecycle -----------------------------------------------------------
     async def async_start(self) -> None:
         data = await self._store.async_load() or {}
+        self.temperature = self._temperature()
+        self._watch_temperatures()
         self.start = _parse_time(data.get("start"))
         self.target = _number(data.get("target"), DEFAULT_TARGET)
         self.armed = bool(data.get("armed"))
@@ -177,6 +211,7 @@ class ClimateController:
 
     async def async_stop(self) -> None:
         """Unload: drop the timer; a session in progress is left alone."""
+        self._stop_watching_temperatures()
         self._unschedule()
         task = self._task
         if task and not task.done():

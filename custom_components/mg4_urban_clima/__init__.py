@@ -11,8 +11,16 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
-from .const import CARD_FILENAME, CARD_URL, DOMAIN, PLATFORMS, VERSION
+from .const import (
+    CARD_FILENAME,
+    CARD_URL,
+    CONF_EXTERIOR_TEMPERATURE,
+    DOMAIN,
+    PLATFORMS,
+    VERSION,
+)
 from .controller import ClimateController
+from .discovery import discover_car
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -34,7 +42,26 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Options (edited later) override the data given at creation.
-    controller = ClimateController(hass, entry, {**entry.data, **entry.options})
+    config = {**entry.data, **entry.options}
+    if not config.get(CONF_EXTERIOR_TEMPERATURE):
+        probe = next(
+            (
+                entity_id
+                for entity_id in (
+                    config.get("lock_entity"),
+                    config.get("climate"),
+                    config.get("temperature_entity"),
+                    config.get("refresh_button"),
+                )
+                if entity_id
+            ),
+            None,
+        )
+        discovered = discover_car(hass, probe)
+        if exterior := discovered.get(CONF_EXTERIOR_TEMPERATURE):
+            config[CONF_EXTERIOR_TEMPERATURE] = exterior
+
+    controller = ClimateController(hass, entry, config)
     hass.data[DOMAIN][entry.entry_id] = controller
     await controller.async_start()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

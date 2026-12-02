@@ -193,6 +193,23 @@ class MG4ClimateOptionsFlow(OptionsFlowWithReload):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         current = {**self.config_entry.data, **self.config_entry.options}
+        if not current.get(CONF_EXTERIOR_TEMPERATURE):
+            probe = next(
+                (
+                    entity_id
+                    for entity_id in (
+                        current.get(CONF_LOCK),
+                        current.get(CONF_CLIMATE),
+                        current.get(CONF_TEMPERATURE),
+                        current.get(CONF_REFRESH_BUTTON),
+                    )
+                    if entity_id
+                ),
+                None,
+            )
+            discovered = discover_car(self.hass, probe)
+            if exterior := discovered.get(CONF_EXTERIOR_TEMPERATURE):
+                current[CONF_EXTERIOR_TEMPERATURE] = exterior
         errors: dict[str, str] = {}
         if user_input is not None:
             errors = _problems(self.hass, user_input)

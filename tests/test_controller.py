@@ -36,6 +36,8 @@ from custom_components.mg4_urban_clima.const import (
 
 from .conftest import (
     AC,
+    EXTERIOR_TEMPERATURE,
+    TEMPERATURE,
     TARGET_NUMBER,
     Car,
     advance,
@@ -71,6 +73,16 @@ async def run_to_end(hass, freezer, controller, step=60, limit=200) -> None:
 async def rig(hass: HomeAssistant, car: Car):
     entry = await setup_entry(hass)
     return controller_of(hass, entry)
+
+
+async def test_temperature_attributes_follow_source_sensors(hass, car, rig):
+    hass.states.async_set(TEMPERATURE, "19")
+    hass.states.async_set(EXTERIOR_TEMPERATURE, "7")
+    await settle(hass)
+
+    attributes = hass.states.get("sensor.mg4_session").attributes
+    assert attributes["interior_temperature"] == 19
+    assert attributes["exterior_temperature"] == 7
 
 
 async def test_heats_and_ends_when_the_target_is_reached(hass, freezer, car, rig):
