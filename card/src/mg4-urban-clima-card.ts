@@ -101,10 +101,16 @@ class Mg4UrbanClimaCard extends LitElement {
         ${hasInteriorTemperature || hasExteriorTemperature
           ? html`<div class="temps">
               ${hasInteriorTemperature
-                ? html`<span class="detail">${t.interior}: ${a.interior_temperature} °C</span>`
+                ? html`<span class="detail temp-item">
+                    <ha-icon icon="mdi:home-thermometer" aria-hidden="true"></ha-icon>
+                    <span>${t.interior}: ${a.interior_temperature} °C</span>
+                  </span>`
                 : nothing}
               ${hasExteriorTemperature
-                ? html`<span class="detail">${t.exterior}: ${a.exterior_temperature} °C</span>`
+                ? html`<span class="detail temp-item">
+                    <ha-icon icon="mdi:weather-sunny" aria-hidden="true"></ha-icon>
+                    <span>${t.exterior}: ${a.exterior_temperature} °C</span>
+                  </span>`
                 : nothing}
             </div>`
           : nothing}
@@ -234,9 +240,30 @@ class Mg4UrbanClimaCard extends LitElement {
     .status-armed {
       color: var(--primary-color);
     }
-    .status-running,
     .status-refreshing {
       color: var(--warning-color, #ef6c00);
+    }
+    .status-running::before {
+      content: '';
+      display: inline-block;
+      width: 0.55em;
+      height: 0.55em;
+      margin-right: 0.5em;
+      border-radius: 50%;
+      background: var(--success-color, #43a047);
+      vertical-align: 0.05em;
+      animation: running-pulse 1.5s ease-in-out infinite;
+    }
+    @keyframes running-pulse {
+      50% {
+        opacity: 0.45;
+        transform: scale(0.75);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .status-running::before {
+        animation: none;
+      }
     }
     .detail,
     .label {
@@ -247,6 +274,16 @@ class Mg4UrbanClimaCard extends LitElement {
       display: flex;
       flex-wrap: wrap;
       gap: 4px 16px;
+    }
+    .temp-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .temp-item ha-icon {
+      width: 18px;
+      height: 18px;
+      --mdc-icon-size: 18px;
     }
     .row {
       display: flex;
