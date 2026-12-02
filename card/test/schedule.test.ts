@@ -4,10 +4,10 @@ import { test } from 'node:test';
 import {
   canArm,
   canCancel,
-  clampTemperature,
   startProblem,
   toInputValue,
   toIso,
+  validTemperature,
 } from '../src/schedule.ts';
 
 test('an instant round-trips through the local input value to the same minute', () => {
@@ -32,11 +32,16 @@ test('a start must be set and in the future', () => {
   assert.equal(startProblem('2026-12-03T07:01', now), null);
 });
 
-test('temperature stays within the car range and on its step', () => {
-  assert.equal(clampTemperature(40, 17, 33, 1), 33);
-  assert.equal(clampTemperature(10, 17, 33, 1), 17);
-  assert.equal(clampTemperature(21.4, 17, 33, 1), 21);
-  assert.equal(clampTemperature(21.5, 16, 32, 0.5), 21.5);
+test('only nonempty temperatures within the car range and on its step are accepted', () => {
+  assert.equal(validTemperature('13', 17, 33, 1), false);
+  assert.equal(validTemperature('34', 17, 33, 1), false);
+  assert.equal(validTemperature('', 17, 33, 1), false);
+  assert.equal(validTemperature('21.4', 17, 33, 1), false);
+  assert.equal(validTemperature('17', 17, 33, 1), true);
+  assert.equal(validTemperature('33', 17, 33, 1), true);
+  assert.equal(validTemperature('21.5', 16, 32, 0.5), true);
+  assert.equal(validTemperature('0.3', 0.1, 1, 0.1), true);
+  assert.equal(validTemperature('13', 10, 33, 1), true);
 });
 
 test('a running session can only be cancelled', () => {

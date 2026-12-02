@@ -13,10 +13,14 @@ from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime, timedelta
 import logging
+import math
+import re
 from typing import Any
+from uuid import uuid4
 
 from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EVENT_CORE_CONFIG_UPDATE
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, State, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.event import (
@@ -82,6 +86,7 @@ from .const import (
     STATE_RUNNING,
 )
 from .session import ABORT, FINISH, Decision, Snapshot, decide
+from .weekly import next_occurrence
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -123,6 +128,16 @@ class ClimateController:
         self._temperature_watchers: list[CALLBACK_TYPE] = []
         self._cancel_reason: tuple[str, dict[str, Any]] | None = None
         self._owned = False
+        self.weekly_schedules: list[dict[str, Any]] = []
+        self._weekly_timer: CALLBACK_TYPE | None = None
+        self._weekly_next: datetime | None = None
+        self._unwatch_config: CALLBACK_TYPE | None = None
+        self._active_start: datetime | None = None
+        self._active_target: float | None = None
+        self._active_oneoff = False
+        self._pending_target: float | None = None
+        self._pending_weekly = False
+        self._pending_weekly_id: str | None = None
 
     # --- configuration -------------------------------------------------------
     def _entity(self, key: str) -> str | None:
@@ -199,27 +214,177 @@ class ClimateController:
         self.last_result = data.get("last_result")
         self.last_result_at = _parse_time(data.get("last_result_at"))
         self.last_message = data.get("last_message")
+        self.weekly_schedules = data.get("weekly_schedules", [])
+        self._active_oneoff = data.get("active_oneoff", bool(data.get("running")))
+        self._active_start = _parse_time(data.get("active_start"))
+        self._active_target = data.get("active_target")
+        missed_weekly = _parse_time(data.get("weekly_next"))
+        if missed_weekly and missed_weekly <= dt_util.utcnow():
+            language = self.hass.config.language
+            persistent_notification.async_create(
+                self.hass,
+                messages.message(language, RESULT_MISSED, start=self._local_start(missed_weekly)),
+                title=messages.title(language),
+                notification_id=f"{DOMAIN}_{self.entry.entry_id}_weekly_missed",
+            )
 
         if data.get("running"):
             # Whatever was in progress is unknown now; send nothing.
+            self.running = True
             await self._finish(RESULT_INTERRUPTED, {})
-        elif self.armed and self.start and self.start > dt_util.utcnow():
+        if self.armed and self.start and self.start > dt_util.utcnow():
             self.state = STATE_ARMED
             self._schedule()
         elif self.armed:
             await self._finish(RESULT_MISSED, {"start": self._local_start()})
+        self._schedule_weekly()
+        self._unwatch_config = self.hass.bus.async_listen(
+            EVENT_CORE_CONFIG_UPDATE, self._on_config_update
+        )
+        if self.weekly_schedules:
+            await self._save()
 
     async def async_stop(self) -> None:
         """Unload: drop the timer; a session in progress is left alone."""
         self._stop_watching_temperatures()
+        if self._unwatch_config:
+            self._unwatch_config()
+            self._unwatch_config = None
         self._unschedule()
+        if self._weekly_timer:
+            self._weekly_timer()
+            self._weekly_timer = None
         task = self._task
         if task and not task.done():
             self._cancel((RESULT_INTERRUPTED, {}))
             await asyncio.gather(task, return_exceptions=True)
+            if self._task is task and self.running:
+                await self._finish(*(self._cancel_reason or (RESULT_INTERRUPTED, {})))
 
     async def async_remove_storage(self) -> None:
         await self._store.async_remove()
+
+    async def async_save_weekly(
+        self, at: str, days: list[int], temperature: float, schedule_id: str | None = None
+    ) -> None:
+        """Create or edit a weekly schedule, without changing the car."""
+        if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", at):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="weekly_time")
+        if not days or any(type(day) is not int or day < 0 or day > 6 for day in days):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="weekly_days")
+        self._validate_weekly_temperature(temperature)
+        existing = next(
+            (s for s in self.weekly_schedules if s["id"] == schedule_id), None
+        )
+        if schedule_id is not None and existing is None:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="weekly_not_found")
+        days = sorted(set(days))
+        if any(
+            s["id"] != schedule_id and s["time"] == at and set(s["days"]) & set(days)
+            for s in self.weekly_schedules
+        ):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="weekly_conflict")
+        schedule = {
+            "id": schedule_id or uuid4().hex,
+            "time": at,
+            "days": days,
+            "temperature": temperature,
+            "enabled": existing.get("enabled", True) if existing else True,
+        }
+        self.weekly_schedules = [
+            s for s in self.weekly_schedules if s["id"] != schedule_id
+        ] + [schedule]
+        self._discard_pending_weekly(schedule_id)
+        self._schedule_weekly()
+        await self._save()
+        self._changed()
+
+    def _validate_weekly_temperature(self, temperature: float) -> None:
+        if not math.isfinite(temperature):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="weekly_temperature")
+        self._validate_target(temperature)
+        low, _, step = self.temperature_range()
+        if step <= 0:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="weekly_temperature")
+        steps = (temperature - low) / step
+        if not math.isclose(steps, round(steps), rel_tol=0, abs_tol=1e-9):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="weekly_temperature")
+
+    async def async_delete_weekly(self, schedule_id: str) -> None:
+        if not any(s["id"] == schedule_id for s in self.weekly_schedules):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="weekly_not_found")
+        self.weekly_schedules = [s for s in self.weekly_schedules if s["id"] != schedule_id]
+        self._discard_pending_weekly(schedule_id)
+        self._schedule_weekly()
+        await self._save()
+        self._changed()
+
+    async def async_set_weekly_enabled(self, schedule_id: str, enabled: bool) -> None:
+        if not any(s["id"] == schedule_id for s in self.weekly_schedules):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="weekly_not_found")
+        self.weekly_schedules = [
+            {**s, "enabled": enabled} if s["id"] == schedule_id else s
+            for s in self.weekly_schedules
+        ]
+        if not enabled:
+            self._discard_pending_weekly(schedule_id)
+        self._schedule_weekly()
+        await self._save()
+        self._changed()
+
+    def _discard_pending_weekly(self, schedule_id: str | None) -> None:
+        if schedule_id and self._pending_weekly_id == schedule_id:
+            self._pending_target = None
+            self._pending_weekly = False
+            self._pending_weekly_id = None
+
+    def _schedule_weekly(self) -> None:
+        if self._weekly_timer:
+            self._weekly_timer()
+            self._weekly_timer = None
+        self._weekly_next = None
+        enabled = [s for s in self.weekly_schedules if s.get("enabled", True)]
+        if not enabled:
+            return
+        now = dt_util.utcnow()
+        zone = dt_util.as_local(now).tzinfo
+        assert zone is not None
+        occurrences = [
+            (next_occurrence(now, zone, s["days"], s["time"]), s)
+            for s in enabled
+        ]
+        when, schedule = min(occurrences, key=lambda item: item[0])
+        self._weekly_next = when
+
+        @callback
+        def fire(fired: datetime) -> None:
+            self._on_weekly_timer(fired, schedule)
+
+        self._weekly_timer = async_track_point_in_utc_time(
+            self.hass, fire, when
+        )
+
+    @callback
+    def _on_config_update(self, event: Event) -> None:
+        if "time_zone" not in event.data:
+            return
+        self._schedule_weekly()
+        self.entry.async_create_background_task(
+            self.hass, self._save(), name=f"{DOMAIN} save weekly timezone"
+        )
+
+    @callback
+    def _on_weekly_timer(self, now: datetime, schedule: dict[str, Any]) -> None:
+        if not any(s is schedule and s.get("enabled", True) for s in self.weekly_schedules):
+            return
+        self._weekly_timer = None
+        self._schedule_weekly()
+        was_running = self.running
+        self._launch(now, schedule["temperature"], oneoff=False, schedule_id=schedule["id"])
+        if was_running:
+            self.entry.async_create_background_task(
+                self.hass, self._save(), name=f"{DOMAIN} save weekly occurrence"
+            )
 
     # --- arming --------------------------------------------------------------
     async def async_arm(self, start: datetime, target: float | None = None) -> None:
@@ -238,9 +403,14 @@ class ClimateController:
 
     async def async_disarm(self) -> None:
         if self.running:
+            self._unschedule()
+            self.armed = False
             self._cancel((RESULT_CANCELLED, {}))
-            if self._task:
-                await asyncio.gather(self._task, return_exceptions=True)
+            task = self._task
+            if task:
+                await asyncio.gather(task, return_exceptions=True)
+                if self._task is task and self.running:
+                    await self._finish(*(self._cancel_reason or (RESULT_CANCELLED, {})))
         elif self.armed:
             await self._finish(RESULT_CANCELLED, {})
 
@@ -299,9 +469,32 @@ class ClimateController:
     @callback
     def _on_timer(self, _now: datetime) -> None:
         self._timer = None
-        if not self.armed or self.running:
+        if not self.armed or self.start is None:
+            return
+        if self.running:
+            self.armed = False
+            self.entry.async_create_background_task(
+                self.hass, self._save(), name=f"{DOMAIN} save one-off occurrence"
+            )
+        self._launch(self.start, self.target, oneoff=True)
+
+    @callback
+    def _launch(
+        self, start: datetime, target: float, *, oneoff: bool, schedule_id: str | None = None
+    ) -> None:
+        if self.running:
+            self._pending_target = target
+            self._pending_weekly = not oneoff
+            self._pending_weekly_id = schedule_id
+            self._changed()
             return
         self.running = True
+        self._active_start = start
+        self._active_target = target
+        self._active_oneoff = oneoff
+        self._pending_target = None
+        self._pending_weekly = False
+        self._pending_weekly_id = None
         self._cancel_reason = None
         self._task = self.entry.async_create_background_task(
             self.hass, self._run(), name=f"{DOMAIN} session"
@@ -315,20 +508,23 @@ class ClimateController:
             task.cancel()
 
     async def _run(self) -> None:
-        assert self.start is not None
+        assert self._active_start is not None
         self.mode = None
         self.starts = 0
         self._owned = False
-        self.deadline = self.start + timedelta(
+        self.deadline = self._active_start + timedelta(
             minutes=self._setting(CONF_MAX_SESSION_MINUTES, DEFAULT_MAX_SESSION_MINUTES)
         )
-        self.state = STATE_REFRESHING
-        await self._save()
-        self._changed()
-        self._watch_takeover()
         result: str
         detail: dict[str, Any] = {}
         try:
+            self.state = STATE_REFRESHING
+            await self._save()
+            self._changed()
+            self._watch_takeover()
+            if not self._active_oneoff:
+                assert self._active_target is not None
+                self._validate_weekly_temperature(self._active_target)
             result, detail = await self._session()
         except asyncio.CancelledError:
             result, detail = self._cancel_reason or (RESULT_CANCELLED, {})
@@ -340,19 +536,27 @@ class ClimateController:
         await self._finish(result, detail)
 
     async def _finish(self, result: str, detail: dict[str, Any]) -> None:
-        self._unschedule()
-        self.armed = False
+        was_running = self.running
+        if not was_running or self._active_oneoff:
+            self._unschedule()
+            self.armed = False
         self.running = False
         self._owned = False
-        self.state = STATE_IDLE
+        self.state = STATE_ARMED if self.armed else STATE_IDLE
         self.last_result = result
         self.last_result_at = dt_util.utcnow()
         values = {
-            "target": self.target,
+            "target": self._active_target if was_running else self.target,
             "starts": self.starts,
-            "start": self._local_start(),
+            "start": self._local_start(self._active_start if was_running else self.start),
             **detail,
         }
+        self._active_start = None
+        self._active_target = None
+        self._active_oneoff = False
+        self._pending_target = None
+        self._pending_weekly = False
+        self._pending_weekly_id = None
         language = self.hass.config.language
         self.last_message = messages.message(language, result, **values)
         if result not in QUIET_RESULTS:
@@ -365,10 +569,11 @@ class ClimateController:
         await self._save()
         self._changed()
 
-    def _local_start(self) -> str:
-        if self.start is None:
+    def _local_start(self, start: datetime | None = None) -> str:
+        start = start or self.start
+        if start is None:
             return ""
-        return dt_util.as_local(self.start).strftime("%Y-%m-%d %H:%M")
+        return dt_util.as_local(start).strftime("%Y-%m-%d %H:%M")
 
     # --- the session ---------------------------------------------------------
     async def _session(self) -> tuple[str, dict[str, Any]]:
@@ -377,15 +582,39 @@ class ClimateController:
             if snapshot is None:
                 return RESULT_UNRELIABLE_DATA, {}
             # A climate we started that is still on is not someone else's.
-            running = self.starts > 0 and snapshot.ac_on is True
+            running = self._owned and snapshot.ac_on is True
+            if self._pending_target is not None and not running:
+                if self._pending_weekly:
+                    self._validate_weekly_temperature(self._pending_target)
+                else:
+                    self._validate_target(self._pending_target)
+                self._active_target = self._pending_target
+                self._pending_target = None
+                self._pending_weekly = False
+                self._pending_weekly_id = None
+                self.mode = None
+                await self._save()
+                self._changed()
+            assert self._active_target is not None
             decision = decide(
                 replace(snapshot, ac_on=False) if running else snapshot,
-                self.target,
+                self._active_target,
                 mode=self.mode,
                 min_battery=self._setting(CONF_MIN_BATTERY, DEFAULT_MIN_BATTERY),
             )
+            if self._pending_target is not None and running and decision.action != ABORT:
+                if self._remaining() <= 0:
+                    if failure := await self._stop():
+                        return failure, {}
+                    return RESULT_TIME_LIMIT, {}
+                await self._sleep(min(RECHECK_SECONDS, self._remaining()))
+                snapshot = await self._fresh_snapshot()
+                continue
             outcome = await self._act(decision, running)
             if outcome is not None:
+                if self._pending_target is not None and outcome[0] in QUIET_RESULTS:
+                    snapshot = await self._fresh_snapshot()
+                    continue
                 return outcome
             snapshot = await self._fresh_snapshot()
 
@@ -518,11 +747,12 @@ class ClimateController:
         """Set the temperature, then switch on; a result code on failure."""
         marker = self._error_marker()
         number = self._state(CONF_TARGET_NUMBER)
-        if _float(number) != self.target:
+        assert self._active_target is not None
+        if _float(number) != self._active_target:
             await self.hass.services.async_call(
                 "number",
                 "set_value",
-                {"entity_id": self.config[CONF_TARGET_NUMBER], "value": self.target},
+                {"entity_id": self.config[CONF_TARGET_NUMBER], "value": self._active_target},
                 blocking=True,
             )
         await self.hass.services.async_call(
@@ -648,6 +878,11 @@ class ClimateController:
                 "target": self.target,
                 "armed": self.armed,
                 "running": self.running,
+                "active_oneoff": self._active_oneoff,
+                "active_start": self._active_start.isoformat() if self._active_start else None,
+                "active_target": self._active_target,
+                "weekly_schedules": self.weekly_schedules,
+                "weekly_next": self._weekly_next.isoformat() if self._weekly_next else None,
                 "last_result": self.last_result,
                 "last_result_at": (
                     self.last_result_at.isoformat() if self.last_result_at else None

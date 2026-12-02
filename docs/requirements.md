@@ -25,5 +25,9 @@ Ce a cerut proprietarul pentru MG4 Urban Clima. Detaliile și limitările sunt �
 - Cardul afișează temperaturile interioară și exterioară pe același rând, deasupra stării programării.
 - Cardul folosește pictograme distincte pentru temperatura din interiorul mașinii și cea din exterior.
 - Cardul afișează temperatura țintă lângă data și ora programării.
+- Cardul permite adăugarea cu „+”, editarea și ștergerea mai multor programări săptămânale, fiecare cu zile, oră și temperatură proprii; programarea unică existentă rămâne disponibilă.
+- Acțiunile de adăugare, editare și ștergere a programărilor sunt butoane compacte cu pictograme.
+- Fiecare programare săptămânală poate fi dezactivată și reactivată individual, fără a fi ștearsă; când este dezactivată, pornirile ei viitoare nu se execută.
+- Dacă o programare începe în timpul unei sesiuni, noua temperatură se aplică după ciclul curent, dacă limitele și verificările de siguranță permit.
 - Notificările sunt notificări persistente Home Assistant.
 - Testarea pe mașină doar cu acord separat explicit.

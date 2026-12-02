@@ -24,3 +24,72 @@ cancel:
     entity:
       integration: mg4_urban_clima
       domain: sensor
+
+save_weekly_schedule:
+  name: Save weekly schedule
+  description: Create or update a weekly climate schedule.
+  target:
+    entity:
+      integration: mg4_urban_clima
+      domain: sensor
+  fields:
+    schedule_id:
+      name: Schedule ID
+      description: Existing schedule ID when editing.
+      selector:
+        text:
+    time:
+      name: Time
+      required: true
+      example: "07:30"
+      selector:
+        text:
+    days:
+      name: Weekdays
+      description: Weekdays as numbers, Monday 0 through Sunday 6.
+      required: true
+      example: [0, 1, 2, 3, 4]
+      selector:
+        object:
+    temperature:
+      name: Temperature
+      required: true
+      selector:
+        number:
+          min: 10
+          max: 35
+          step: 0.5
+          unit_of_measurement: °C
+          mode: box
+
+delete_weekly_schedule:
+  name: Delete weekly schedule
+  target:
+    entity:
+      integration: mg4_urban_clima
+      domain: sensor
+  fields:
+    schedule_id:
+      name: Schedule ID
+      required: true
+      selector:
+        text:
+
+set_weekly_schedule_enabled:
+  name: Enable or disable weekly schedule
+  description: Enable or disable future occurrences of a weekly schedule.
+  target:
+    entity:
+      integration: mg4_urban_clima
+      domain: sensor
+  fields:
+    schedule_id:
+      name: Schedule ID
+      required: true
+      selector:
+        text:
+    enabled:
+      name: Enabled
+      required: true
+      selector:
+        boolean:

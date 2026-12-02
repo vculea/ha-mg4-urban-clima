@@ -144,6 +144,28 @@
     "cancel": {
       "name": "Cancel",
       "description": "Disarms the schedule and ends a running session without sending further commands."
+    },
+    "save_weekly_schedule": {
+      "name": "Save weekly schedule",
+      "description": "Create or edit a weekly climate schedule.",
+      "fields": {
+        "schedule_id": { "name": "Schedule ID", "description": "Existing schedule ID when editing." },
+        "time": { "name": "Time", "description": "Local time in HH:MM format." },
+        "days": { "name": "Weekdays", "description": "Monday 0 through Sunday 6." },
+        "temperature": { "name": "Temperature" }
+      }
+    },
+    "delete_weekly_schedule": {
+      "name": "Delete weekly schedule",
+      "fields": { "schedule_id": { "name": "Schedule ID" } }
+    },
+    "set_weekly_schedule_enabled": {
+      "name": "Enable or disable weekly schedule",
+      "description": "Enable or disable future occurrences of a weekly schedule.",
+      "fields": {
+        "schedule_id": { "name": "Schedule ID" },
+        "enabled": { "name": "Enabled" }
+      }
     }
   },
   "exceptions": {
@@ -158,6 +180,13 @@
     },
     "temperature_out_of_range": {
       "message": "The temperature must be between {min} and {max} °C."
+    },
+    "weekly_time": { "message": "Enter a valid time in HH:MM format." },
+    "weekly_days": { "message": "Select at least one valid weekday." },
+    "weekly_temperature": { "message": "The temperature does not match the car's allowed step." },
+    "weekly_not_found": { "message": "The schedule no longer exists." },
+    "weekly_conflict": {
+      "message": "Another schedule already uses this time on one of the selected days."
     }
   }
 }

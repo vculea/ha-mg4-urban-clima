@@ -1,8 +1,8 @@
 # MG4 Urban Clima
 
-A Home Assistant custom integration that starts the climate of an **MG4 EV Urban** once, at a date and time you choose, to a temperature you choose. It drives the entities of the [MG SAIC](https://github.com/townsmcp/mg-saic-ha) integration, which must already be installed and working.
+A Home Assistant custom integration that starts the climate of an **MG4 EV Urban** on a schedule, at a temperature you choose. It drives the entities of the [MG SAIC](https://github.com/townsmcp/mg-saic-ha) integration, which must already be installed and working.
 
-It is a one-off schedule: you set the start, the temperature and arm it. After the run (or a miss, or a cancel) it disarms itself; arm again for the next use.
+The card supports multiple weekly schedules, each with its own time, weekdays and temperature. Use **Add schedule** to create one; each schedule can be edited, deleted, or temporarily disabled with its switch. The existing one-off schedule and its entities and actions remain available.
 
 ## Install (HACS)
 
@@ -22,6 +22,14 @@ It is a one-off schedule: you set the start, the temperature and arm it. After t
 | `sensor` *Last result* | How the last session ended, with the explanation in `message` |
 
 Actions: `mg4_urban_clima.arm` (`start`, optional `temperature`) and `mg4_urban_clima.cancel`, both targeting the *Session* sensor.
+
+The card shows the temperature range and step reported by the climate entity. Values outside that range or step are rejected rather than changed automatically; if the entity does not provide a range, the default is 17–33 °C in 1 °C steps.
+
+Weekly times use Home Assistant's configured time zone. They survive restarts, but occurrences missed while Home Assistant is down are not run late; a notification reports the first missed occurrence. A nonexistent local time during a daylight-saving transition is skipped; an ambiguous time runs once, at its first occurrence. Schedules cannot have the same time on the same day. Editing, disabling or deleting a schedule withdraws its waiting replacement, but does not cancel a running session. Disabling persists across restarts; re-enabling schedules the next future occurrence.
+
+If a new occurrence arrives during a session, the latest temperature is applied after the current car cycle ends. MG SAIC does not send a new temperature to the car until the next AC command. The existing session's time and start limits continue to apply, so a replacement may not run if a limit is reached. Safety checks remain in force.
+
+Actions `mg4_urban_clima.save_weekly_schedule`, `mg4_urban_clima.delete_weekly_schedule` and `mg4_urban_clima.set_weekly_schedule_enabled` also target the *Session* sensor. Weekdays are 0–6, Monday through Sunday; the save action accepts `time` in `HH:MM` format, `days`, `temperature`, and optionally `schedule_id` for editing. The enable action accepts `schedule_id` and `enabled`.
 
 ## How a session runs
 

@@ -30,10 +30,14 @@ export function startProblem(input: string, now: number): StartProblem | null {
   return new Date(iso).getTime() <= now ? 'past' : null;
 }
 
-/** Keeps a temperature inside what the car allows, on its step. */
-export function clampTemperature(value: number, min: number, max: number, step: number): number {
-  const stepped = step > 0 ? Math.round((value - min) / step) * step + min : value;
-  return Math.min(max, Math.max(min, Number(stepped.toFixed(2))));
+/** Whether the entered temperature is supported by the car. */
+export function validTemperature(input: string, min: number, max: number, step: number): boolean {
+  if (input.trim() === '') return false;
+  const value = Number(input);
+  if (!Number.isFinite(value) || value < min || value > max) return false;
+  if (step <= 0) return true;
+  const steps = (value - min) / step;
+  return Math.abs(steps - Math.round(steps)) < 1e-9;
 }
 
 /** A run in progress cannot be re-armed; it can only be cancelled. */

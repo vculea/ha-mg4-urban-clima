@@ -41,6 +41,26 @@ async def async_setup_entry(
         "async_arm",
     )
     platform.async_register_entity_service(SERVICE_CANCEL, None, "async_cancel")
+    platform.async_register_entity_service(
+        "save_weekly_schedule",
+        {
+            vol.Required("time"): str,
+            vol.Required("days"): [vol.All(vol.Coerce(int), vol.Range(min=0, max=6))],
+            vol.Required("temperature"): vol.Coerce(float),
+            vol.Optional("schedule_id"): str,
+        },
+        "async_save_weekly_schedule",
+    )
+    platform.async_register_entity_service(
+        "delete_weekly_schedule",
+        {vol.Required("schedule_id"): str},
+        "async_delete_weekly_schedule",
+    )
+    platform.async_register_entity_service(
+        "set_weekly_schedule_enabled",
+        {vol.Required("schedule_id"): str, vol.Required("enabled"): cv.boolean},
+        "async_set_weekly_schedule_enabled",
+    )
 
 
 def _iso(value) -> str | None:
@@ -67,7 +87,7 @@ class SessionSensor(ControllerEntity, SensorEntity):
         return {
             "armed": c.armed,
             "start": _iso(c.start),
-            "target_temperature": c.target,
+            "target_temperature": c._active_target if c.running else c.target,
             "min_temperature": low,
             "max_temperature": high,
             "temperature_step": step,
@@ -80,6 +100,8 @@ class SessionSensor(ControllerEntity, SensorEntity):
             "last_result": c.last_result,
             "last_result_at": _iso(c.last_result_at),
             "last_message": c.last_message,
+            "weekly_schedules": c.weekly_schedules,
+            "pending_temperature": c._pending_target,
         }
 
     async def async_arm(self, start, temperature: float | None = None) -> None:
@@ -87,6 +109,17 @@ class SessionSensor(ControllerEntity, SensorEntity):
 
     async def async_cancel(self) -> None:
         await self.controller.async_disarm()
+
+    async def async_save_weekly_schedule(
+        self, time: str, days: list[int], temperature: float, schedule_id: str | None = None
+    ) -> None:
+        await self.controller.async_save_weekly(time, days, temperature, schedule_id)
+
+    async def async_delete_weekly_schedule(self, schedule_id: str) -> None:
+        await self.controller.async_delete_weekly(schedule_id)
+
+    async def async_set_weekly_schedule_enabled(self, schedule_id: str, enabled: bool) -> None:
+        await self.controller.async_set_weekly_enabled(schedule_id, enabled)
 
 
 class LastResultSensor(ControllerEntity, SensorEntity):

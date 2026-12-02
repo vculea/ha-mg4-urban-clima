@@ -1,12 +1,13 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
+import { live } from 'lit/directives/live.js';
 import { fill, strings } from './i18n';
 import {
   canArm,
   canCancel,
-  clampTemperature,
   startProblem,
   toInputValue,
   toIso,
+  validTemperature,
 } from './schedule';
 
 const DOMAIN = 'mg4_urban_clima';
@@ -26,6 +27,7 @@ interface HassEntity {
 interface Hass {
   language?: string;
   locale?: { language?: string };
+  config?: { time_zone?: string };
   states: Record<string, HassEntity>;
   callService(
     domain: string,
@@ -33,6 +35,14 @@ interface Hass {
     data?: Record<string, unknown>,
     target?: Record<string, unknown>,
   ): Promise<unknown>;
+}
+
+interface WeeklySchedule {
+  id: string;
+  time: string;
+  days: number[];
+  temperature: number;
+  enabled?: boolean;
 }
 
 class Mg4UrbanClimaCard extends LitElement {
@@ -43,15 +53,23 @@ class Mg4UrbanClimaCard extends LitElement {
     _temperature: { state: true },
     _error: { state: true },
     _busy: { state: true },
+    _weeklyEditing: { state: true },
+    _weeklyTime: { state: true },
+    _weeklyTemperature: { state: true },
+    _weeklyDays: { state: true },
   };
 
   hass?: Hass;
   private _config: CardConfig = {};
   /** What the user typed; null until touched, so the saved schedule shows. */
   private _start: string | null = null;
-  private _temperature: number | null = null;
+  private _temperature: string | null = null;
   private _error = '';
   private _busy = false;
+  private _weeklyEditing: string | null = null;
+  private _weeklyTime = '';
+  private _weeklyTemperature = '21';
+  private _weeklyDays: number[] = [];
 
   static getConfigElement(): HTMLElement {
     return document.createElement(`${CARD}-editor`);
@@ -86,6 +104,11 @@ class Mg4UrbanClimaCard extends LitElement {
     const a = entity.attributes;
     const startValue = this._start ?? toInputValue(a.start);
     const temperature = this._temperature ?? a.target_temperature ?? 21;
+    const minTemperature = a.min_temperature ?? 17;
+    const maxTemperature = a.max_temperature ?? 33;
+    const temperatureStep = a.temperature_step ?? 1;
+    const schedules: WeeklySchedule[] = Array.isArray(a.weekly_schedules) ? a.weekly_schedules : [];
+    const hasEnabledSchedule = schedules.some((schedule) => schedule.enabled !== false);
     const state = entity.state;
     const editable = canArm(state);
     const hasInteriorTemperature =
@@ -114,7 +137,11 @@ class Mg4UrbanClimaCard extends LitElement {
                 : nothing}
             </div>`
           : nothing}
-        <div class="status status-${state}">${t.state[state] ?? state}</div>
+        <div class="status status-${state === 'idle' && hasEnabledSchedule ? 'armed' : state}">
+          ${state === 'idle' && schedules.length
+            ? hasEnabledSchedule ? t.weekly_ready : t.weekly_paused
+            : t.state[state] ?? state}
+        </div>
         ${state === 'armed' && a.start
           ? html`<div class="detail">
               ${t.scheduled_for} ${when(a.start)} · ${t.temperature}: ${a.target_temperature} °C
@@ -128,7 +155,89 @@ class Mg4UrbanClimaCard extends LitElement {
                 : nothing}
             </div>`
           : nothing}
+        ${a.pending_temperature != null
+          ? html`<div class="detail">${fill(t.pending_target, { temperature: a.pending_temperature })}</div>`
+          : nothing}
 
+        <section class="weekly">
+          <div class="section-header">
+            <strong>${t.weekly_title}</strong>
+            <button class="icon-button add" aria-label=${t.add_schedule} title=${t.add_schedule}
+              ?disabled=${this._busy} @click=${() => this._editWeekly()}>
+              <ha-icon icon="mdi:plus" aria-hidden="true"></ha-icon>
+            </button>
+          </div>
+          ${this.hass?.config?.time_zone
+            ? html`<div class="detail">${fill(t.timezone, { timezone: this.hass.config.time_zone })}</div>`
+            : nothing}
+          ${schedules.length
+            ? html`<div class="schedule-list">
+                ${schedules.map((schedule) => html`
+                  <div class="schedule ${schedule.enabled === false ? 'schedule-disabled' : ''}">
+                    <div class="schedule-info">
+                      <strong class="schedule-time">${schedule.time}</strong>
+                      <span class="schedule-temp">${schedule.temperature} °C</span>
+                      ${schedule.enabled === false
+                        ? html`<span class="schedule-badge">${t.schedule_disabled}</span>`
+                        : nothing}
+                      <span class="detail schedule-days">${schedule.days.map((day) => t.weekdays[day]).join(' · ')}</span>
+                    </div>
+                    <div class="schedule-actions">
+                      <input class="schedule-toggle" type="checkbox" role="switch"
+                        aria-label=${`${t.schedule_switch} ${schedule.time}, ${schedule.days.map((day) => t.weekdays[day]).join(', ')}`}
+                        title=${schedule.enabled === false ? t.enable_schedule : t.disable_schedule}
+                        .checked=${live(schedule.enabled !== false)}
+                        ?disabled=${this._busy}
+                        @change=${(e: Event) => this._setWeeklyEnabled(schedule.id, (e.target as HTMLInputElement).checked)} />
+                      <button class="icon-button" aria-label=${`${t.edit_schedule} ${schedule.time}`}
+                        title=${t.edit_schedule} ?disabled=${this._busy}
+                        @click=${() => this._editWeekly(schedule)}>
+                        <ha-icon icon="mdi:pencil" aria-hidden="true"></ha-icon>
+                      </button>
+                      <button class="icon-button" aria-label=${`${t.delete_schedule} ${schedule.time}`}
+                        title=${t.delete_schedule} ?disabled=${this._busy}
+                        @click=${() => this._deleteWeekly(schedule.id)}>
+                        <ha-icon icon="mdi:delete" aria-hidden="true"></ha-icon>
+                      </button>
+                    </div>
+                  </div>
+                `)}
+              </div>`
+            : html`<div class="detail">${t.weekly_empty}</div>`}
+          ${this._weeklyEditing !== null
+            ? html`<div class="schedule-editor">
+                <div class="row">
+                  <label><span>${t.schedule_time}</span>
+                    <input type="time" .value=${this._weeklyTime}
+                      ?disabled=${this._busy}
+                      @input=${(e: Event) => { this._weeklyTime = (e.target as HTMLInputElement).value; this._error = ''; }} />
+                  </label>
+                  <label><span>${t.temperature}</span>
+                    <input type="number" min=${minTemperature} max=${maxTemperature} step=${temperatureStep}
+                      .value=${this._weeklyTemperature} ?disabled=${this._busy}
+                      @input=${(e: Event) => { this._weeklyTemperature = (e.target as HTMLInputElement).value; this._error = ''; }} />
+                    <span class="detail">${fill(t.temperature_range, { min: minTemperature, max: maxTemperature, step: temperatureStep })}</span>
+                  </label>
+                </div>
+                <div class="label">${t.days}</div>
+                <div class="day-list">
+                  ${t.weekdays.map((day, index) => html`<button
+                    class="day ${this._weeklyDays.includes(index) ? 'selected' : ''}"
+                    aria-pressed=${this._weeklyDays.includes(index)}
+                    ?disabled=${this._busy}
+                    @click=${() => this._toggleDay(index)}>${day}</button>`)}
+                </div>
+                <div class="buttons">
+                  <button class="primary" ?disabled=${this._busy} @click=${this._saveWeekly}>${t.save_schedule}</button>
+                  <button ?disabled=${this._busy} @click=${() => { this._weeklyEditing = null; this._error = ''; }}>${t.cancel}</button>
+                </div>
+              </div>`
+            : nothing}
+        </section>
+
+        ${this._error ? html`<div class="error" role="alert">${this._error}</div>` : nothing}
+
+        <strong class="oneoff-title">${t.oneoff_title}</strong>
         <div class="row">
           <label>
             <span>${t.start}</span>
@@ -143,18 +252,21 @@ class Mg4UrbanClimaCard extends LitElement {
             <span>${t.temperature}</span>
             <input
               type="number"
-              min=${a.min_temperature ?? 17}
-              max=${a.max_temperature ?? 33}
-              step=${a.temperature_step ?? 1}
+              min=${minTemperature}
+              max=${maxTemperature}
+              step=${temperatureStep}
               .value=${String(temperature)}
               ?disabled=${!editable || this._busy}
               @input=${(e: Event) =>
                 this._edit('temperature', (e.target as HTMLInputElement).value)}
             />
+            <span class="detail">${fill(t.temperature_range, {
+              min: minTemperature,
+              max: maxTemperature,
+              step: temperatureStep,
+            })}</span>
           </label>
         </div>
-
-        ${this._error ? html`<div class="error">${this._error}</div>` : nothing}
 
         <div class="buttons">
           ${editable
@@ -188,7 +300,7 @@ class Mg4UrbanClimaCard extends LitElement {
   private _edit(field: 'start' | 'temperature', value: string): void {
     this._error = '';
     if (field === 'start') this._start = value;
-    else this._temperature = value === '' ? null : Number(value);
+    else this._temperature = value;
   }
 
   private async _arm(): Promise<void> {
@@ -202,29 +314,81 @@ class Mg4UrbanClimaCard extends LitElement {
       this._error = problem === 'missing' ? t.problem_missing : t.problem_past;
       return;
     }
-    const temperature = clampTemperature(
-      this._temperature ?? a.target_temperature ?? 21,
-      a.min_temperature ?? 17,
-      a.max_temperature ?? 33,
-      a.temperature_step ?? 1,
-    );
-    await this._call('arm', { start: toIso(input), temperature });
+    const temperature = this._temperature ?? String(a.target_temperature ?? 21);
+    const min = a.min_temperature ?? 17;
+    const max = a.max_temperature ?? 33;
+    const step = a.temperature_step ?? 1;
+    if (!validTemperature(temperature, min, max, step)) {
+      this._error = fill(t.problem_temperature, { min, max, step });
+      return;
+    }
+    await this._call('arm', { start: toIso(input), temperature: Number(temperature) });
   }
 
   private async _cancel(): Promise<void> {
     await this._call('cancel', {});
   }
 
-  private async _call(service: string, data: Record<string, unknown>): Promise<void> {
-    if (!this.hass) return;
+  private _editWeekly(schedule?: WeeklySchedule): void {
+    this._weeklyEditing = schedule?.id ?? '';
+    this._weeklyTime = schedule?.time ?? '';
+    this._weeklyTemperature = String(schedule?.temperature ?? 21);
+    this._weeklyDays = [...(schedule?.days ?? [])];
+    this._error = '';
+  }
+
+  private _toggleDay(day: number): void {
+    this._weeklyDays = this._weeklyDays.includes(day)
+      ? this._weeklyDays.filter((item) => item !== day)
+      : [...this._weeklyDays, day].sort((a, b) => a - b);
+    this._error = '';
+  }
+
+  private async _saveWeekly(): Promise<void> {
+    const a = this.hass?.states[this._config.entity ?? '']?.attributes;
+    if (!a || this._weeklyEditing === null) return;
+    const min = a.min_temperature ?? 17;
+    const max = a.max_temperature ?? 33;
+    const step = a.temperature_step ?? 1;
+    if (!this._weeklyTime) this._error = this._t.problem_time;
+    else if (!this._weeklyDays.length) this._error = this._t.problem_days;
+    else if (!validTemperature(this._weeklyTemperature, min, max, step)) {
+      this._error = fill(this._t.problem_temperature, { min, max, step });
+    } else {
+      const data: Record<string, unknown> = {
+        time: this._weeklyTime,
+        days: this._weeklyDays,
+        temperature: Number(this._weeklyTemperature),
+      };
+      if (this._weeklyEditing) data.schedule_id = this._weeklyEditing;
+      if (await this._call('save_weekly_schedule', data)) this._weeklyEditing = null;
+    }
+  }
+
+  private async _deleteWeekly(id: string): Promise<void> {
+    if (await this._call('delete_weekly_schedule', { schedule_id: id })) {
+      if (this._weeklyEditing === id) this._weeklyEditing = null;
+    }
+  }
+
+  private async _setWeeklyEnabled(id: string, enabled: boolean): Promise<void> {
+    await this._call('set_weekly_schedule_enabled', { schedule_id: id, enabled });
+  }
+
+  private async _call(service: string, data: Record<string, unknown>): Promise<boolean> {
+    if (!this.hass) return false;
     this._busy = true;
     this._error = '';
     try {
       await this.hass.callService(DOMAIN, service, data, { entity_id: this._config.entity });
-      this._start = null;
-      this._temperature = null;
+      if (service === 'arm' || service === 'cancel') {
+        this._start = null;
+        this._temperature = null;
+      }
+      return true;
     } catch (err: any) {
       this._error = err?.message ?? String(err);
+      return false;
     } finally {
       this._busy = false;
     }
@@ -279,6 +443,118 @@ class Mg4UrbanClimaCard extends LitElement {
       flex-wrap: wrap;
       gap: 4px 16px;
     }
+    .weekly {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-top: 1px solid var(--divider-color);
+      padding-top: 14px;
+    }
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .add {
+      color: var(--primary-color);
+    }
+    .icon-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      padding: 8px;
+    }
+    .icon-button ha-icon {
+      width: 20px;
+      height: 20px;
+      --mdc-icon-size: 20px;
+    }
+    .schedule-list {
+      display: grid;
+      gap: 8px;
+    }
+    .schedule {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid var(--divider-color);
+      border-radius: 8px;
+    }
+    .schedule-info {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 12px;
+      flex: 1 1 180px;
+    }
+    .schedule-time { font-size: 1.2em; }
+    .schedule-temp { color: var(--primary-color); font-weight: 500; }
+    .schedule-disabled .schedule-time,
+    .schedule-disabled .schedule-temp { color: var(--secondary-text-color); }
+    .schedule-badge {
+      color: var(--secondary-text-color);
+      border: 1px solid var(--divider-color);
+      border-radius: 12px;
+      padding: 2px 8px;
+      font-size: 0.75em;
+    }
+    .schedule-days { flex-basis: 100%; }
+    .schedule-actions, .day-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .schedule-toggle {
+      appearance: none;
+      box-sizing: border-box;
+      position: relative;
+      width: 44px;
+      height: 24px;
+      padding: 0;
+      margin: 0 6px;
+      border: 1px solid var(--divider-color);
+      border-radius: 12px;
+      background: var(--secondary-text-color, #757575);
+      cursor: pointer;
+    }
+    .schedule-toggle::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      inset-inline-start: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--text-primary-color, #fff);
+      transition: inset-inline-start 0.15s ease;
+    }
+    .schedule-toggle:checked { background: var(--primary-color); border-color: var(--primary-color); }
+    .schedule-toggle:checked::after { inset-inline-start: calc(100% - 20px); }
+    .schedule-toggle:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) {
+      .schedule-toggle::after { transition: none; }
+    }
+    .day { padding: 6px 10px; }
+    .day.selected {
+      background: var(--primary-color);
+      border-color: var(--primary-color);
+      color: var(--text-primary-color, #fff);
+    }
+    .schedule-editor {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border: 1px solid var(--divider-color);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .oneoff-title {
+      border-top: 1px solid var(--divider-color);
+      padding-top: 14px;
+    }
     .temp-item {
       display: inline-flex;
       align-items: center;
@@ -304,6 +580,7 @@ class Mg4UrbanClimaCard extends LitElement {
     }
     input {
       font: inherit;
+      min-width: 0;
       padding: 8px;
       color: var(--primary-text-color);
       background: var(--card-background-color);

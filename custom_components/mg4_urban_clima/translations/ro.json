@@ -144,6 +144,28 @@
     "cancel": {
       "name": "Anulare",
       "description": "Dezarmează programarea și încheie o sesiune în curs fără a mai trimite comenzi."
+    },
+    "save_weekly_schedule": {
+      "name": "Salvează programarea săptămânală",
+      "description": "Creează sau editează o programare săptămânală.",
+      "fields": {
+        "schedule_id": { "name": "ID programare", "description": "ID-ul programării existente pentru editare." },
+        "time": { "name": "Ora", "description": "Ora locală în format HH:MM." },
+        "days": { "name": "Zilele săptămânii", "description": "Luni 0 până duminică 6." },
+        "temperature": { "name": "Temperatură" }
+      }
+    },
+    "delete_weekly_schedule": {
+      "name": "Șterge programarea săptămânală",
+      "fields": { "schedule_id": { "name": "ID programare" } }
+    },
+    "set_weekly_schedule_enabled": {
+      "name": "Activează sau dezactivează programarea săptămânală",
+      "description": "Activează sau dezactivează pornirile viitoare ale unei programări săptămânale.",
+      "fields": {
+        "schedule_id": { "name": "ID programare" },
+        "enabled": { "name": "Activată" }
+      }
     }
   },
   "exceptions": {
@@ -158,6 +180,13 @@
     },
     "temperature_out_of_range": {
       "message": "Temperatura trebuie să fie între {min} și {max} °C."
+    },
+    "weekly_time": { "message": "Introdu o oră validă în format HH:MM." },
+    "weekly_days": { "message": "Selectează cel puțin o zi validă." },
+    "weekly_temperature": { "message": "Temperatura nu respectă pasul permis de mașină." },
+    "weekly_not_found": { "message": "Programarea nu mai există." },
+    "weekly_conflict": {
+      "message": "Există deja o programare la această oră într-una dintre zilele selectate."
     }
   }
 }
