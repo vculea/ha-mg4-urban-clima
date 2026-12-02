@@ -35,6 +35,7 @@ from .const import (
     CONF_CLIMATE,
     CONF_DOORS,
     CONF_ERROR_EVENT,
+    CONF_EXTERIOR_TEMPERATURE,
     CONF_FRESHNESS,
     CONF_LOCK,
     CONF_MAX_SESSION_MINUTES,
@@ -408,6 +409,12 @@ class ClimateController:
 
     def _temperature(self) -> float | None:
         value = _float(self._state(CONF_TEMPERATURE))
+        low, high = PLAUSIBLE_TEMPERATURE
+        return value if value is not None and low <= value <= high else None
+
+    @property
+    def exterior_temperature(self) -> float | None:
+        value = _float(self._state(CONF_EXTERIOR_TEMPERATURE))
         low, high = PLAUSIBLE_TEMPERATURE
         return value if value is not None and low <= value <= high else None
 

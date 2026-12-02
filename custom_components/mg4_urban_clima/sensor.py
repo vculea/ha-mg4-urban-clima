@@ -76,6 +76,7 @@ class SessionSensor(ControllerEntity, SensorEntity):
             "starts": c.starts if c.running else None,
             "max_starts": c.max_starts,
             "interior_temperature": c.temperature,
+            "exterior_temperature": c.exterior_temperature,
             "last_result": c.last_result,
             "last_result_at": _iso(c.last_result_at),
             "last_message": c.last_message,

@@ -21,5 +21,6 @@ Ce a cerut proprietarul pentru MG4 Urban Clima. Detaliile și limitările sunt �
 - Maximum 2 porniri per sesiune (configurabil).
 - Dacă bugetul de comenzi SAIC era deja consumat: se încearcă oricum; la primul refuz se oprește și se notifică.
 - Temperatura interioară se acceptă doar dacă `data_freshness` este `live` și senzorul a fost scris după actualizare; altfel datele sunt considerate nefiabile.
+- Cardul afișează atât temperatura interioară folosită de sesiune, cât și temperatura exterioară raportată de mașină.
 - Notificările sunt notificări persistente Home Assistant.
 - Testarea pe mașină doar cu acord separat explicit.

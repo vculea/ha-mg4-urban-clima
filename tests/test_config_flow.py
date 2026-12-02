@@ -27,6 +27,7 @@ from custom_components.mg4_urban_clima.const import (
     CONF_SOC,
     CONF_TARGET_NUMBER,
     CONF_TEMPERATURE,
+    CONF_EXTERIOR_TEMPERATURE,
     DOMAIN,
     STATE_ARMED,
 )
@@ -87,6 +88,7 @@ async def test_discovery_finds_the_cars_entities_from_one_of_them(hass):
         CONF_REFRESH_BUTTON: ids["living_room_mg_update_vehicle_data"],
         CONF_CLIMATE: ids["living_room_mg_climate"],
         CONF_TEMPERATURE: ids["living_room_mg_interior_temperature"],
+        CONF_EXTERIOR_TEMPERATURE: ids["living_room_mg_exterior_temperature"],
         CONF_TARGET_NUMBER: ids["living_room_mg_climate_target_temperature"],
         CONF_AC_SWITCH: ids["living_room_mg_air_conditioning"],
         CONF_FRESHNESS: ids["living_room_mg_data_freshness"],

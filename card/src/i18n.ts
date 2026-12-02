@@ -11,6 +11,7 @@ interface Strings {
   last_result: string;
   scheduled_for: string;
   interior: string;
+  exterior: string;
   starts: string;
   until: string;
   problem_missing: string;
@@ -55,6 +56,7 @@ const en: Strings = {
   last_result: 'Last result',
   scheduled_for: 'Starts at',
   interior: 'Inside',
+  exterior: 'Outside',
   starts: 'Starts used',
   until: 'Ends by',
   problem_missing: 'Pick a start date and time.',
@@ -99,6 +101,7 @@ const ro: Strings = {
   last_result: 'Ultimul rezultat',
   scheduled_for: 'Pornește la',
   interior: 'În interior',
+  exterior: 'În exterior',
   starts: 'Porniri folosite',
   until: 'Se încheie până la',
   problem_missing: 'Alege data și ora de pornire.',

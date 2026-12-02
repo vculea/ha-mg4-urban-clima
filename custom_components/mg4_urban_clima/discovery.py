@@ -27,6 +27,7 @@ from .const import (
     CONF_SOC,
     CONF_TARGET_NUMBER,
     CONF_TEMPERATURE,
+    CONF_EXTERIOR_TEMPERATURE,
 )
 
 # (domain, unique-id suffixes, translation keys, entity-id suffixes)
@@ -43,6 +44,12 @@ _RULES: dict[str, tuple[str, tuple[str, ...], tuple[str, ...], tuple[str, ...]]]
         ("_interiorTemperature",),
         (),
         ("_interior_temperature",),
+    ),
+    CONF_EXTERIOR_TEMPERATURE: (
+        "sensor",
+        ("_exteriorTemperature",),
+        (),
+        ("_exterior_temperature",),
     ),
     CONF_TARGET_NUMBER: (
         "number",

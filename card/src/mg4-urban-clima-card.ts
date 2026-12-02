@@ -107,6 +107,9 @@ class Mg4UrbanClimaCard extends LitElement {
         ${a.interior_temperature !== null && a.interior_temperature !== undefined
           ? html`<div class="detail">${t.interior}: ${a.interior_temperature} °C</div>`
           : nothing}
+        ${a.exterior_temperature !== null && a.exterior_temperature !== undefined
+          ? html`<div class="detail">${t.exterior}: ${a.exterior_temperature} °C</div>`
+          : nothing}
 
         <div class="row">
           <label>

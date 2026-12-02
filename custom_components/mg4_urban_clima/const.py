@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "mg4_urban_clima"
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 
 PLATFORMS = ["datetime", "number", "sensor", "switch"]
 
@@ -14,6 +14,7 @@ CARD_URL = f"/{DOMAIN}/{CARD_FILENAME}"
 CONF_REFRESH_BUTTON = "refresh_button"
 CONF_CLIMATE = "climate"
 CONF_TEMPERATURE = "temperature_entity"
+CONF_EXTERIOR_TEMPERATURE = "exterior_temperature_entity"
 CONF_TARGET_NUMBER = "target_number"
 CONF_AC_SWITCH = "ac_switch"
 CONF_FRESHNESS = "freshness_entity"

@@ -28,12 +28,14 @@ from custom_components.mg4_urban_clima.const import (
     CONF_SOC,
     CONF_TARGET_NUMBER,
     CONF_TEMPERATURE,
+    CONF_EXTERIOR_TEMPERATURE,
     DOMAIN,
 )
 
 BUTTON = "button.mg_update_vehicle_data"
 CLIMATE = "climate.mg_climate"
 TEMPERATURE = "sensor.mg_interior_temperature"
+EXTERIOR_TEMPERATURE = "sensor.mg_exterior_temperature"
 TARGET_NUMBER = "number.mg_climate_target_temperature"
 AC = "switch.mg_air_conditioning"
 FRESHNESS = "sensor.mg_data_freshness"
@@ -48,6 +50,7 @@ ENTRY_DATA = {
     CONF_REFRESH_BUTTON: BUTTON,
     CONF_CLIMATE: CLIMATE,
     CONF_TEMPERATURE: TEMPERATURE,
+    CONF_EXTERIOR_TEMPERATURE: EXTERIOR_TEMPERATURE,
     CONF_TARGET_NUMBER: TARGET_NUMBER,
     CONF_AC_SWITCH: AC,
     CONF_FRESHNESS: FRESHNESS,
@@ -78,6 +81,7 @@ class Car:
         self.hass = hass
         self.log: list[tuple[str, str, Any]] = []
         self.temperature = 15.0
+        self.exterior_temperature = 8.0
         self.soc = 80.0
         self.plugged = False
         self.locked = True
@@ -109,6 +113,7 @@ class Car:
         )
         if temperature:
             states.async_set(TEMPERATURE, str(self.temperature))
+        states.async_set(EXTERIOR_TEMPERATURE, str(self.exterior_temperature))
         states.async_set(FRESHNESS, freshness)
         states.async_set(REFRESHING, "off")
         states.async_set(SOC, str(self.soc))
