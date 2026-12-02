@@ -107,6 +107,7 @@
     },
     "delete_weekly_schedule": {
       "name": "Delete weekly schedule",
+      "description": "Delete a weekly climate schedule.",
       "fields": { "schedule_id": { "name": "Schedule ID" } }
     },
     "set_weekly_schedule_enabled": {

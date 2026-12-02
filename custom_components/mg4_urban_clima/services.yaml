@@ -43,6 +43,7 @@ save_weekly_schedule:
 
 delete_weekly_schedule:
   name: Delete weekly schedule
+  description: Delete a weekly climate schedule.
   target:
     entity:
       integration: mg4_urban_clima

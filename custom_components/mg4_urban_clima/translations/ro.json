@@ -107,6 +107,7 @@
     },
     "delete_weekly_schedule": {
       "name": "Șterge programarea săptămânală",
+      "description": "Șterge o programare săptămânală.",
       "fields": { "schedule_id": { "name": "ID programare" } }
     },
     "set_weekly_schedule_enabled": {
