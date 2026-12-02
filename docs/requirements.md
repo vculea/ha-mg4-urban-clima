@@ -26,6 +26,8 @@ Ce a cerut proprietarul pentru MG4 Urban Clima. Detaliile și limitările sunt �
 - Cardul folosește pictograme distincte pentru temperatura din interiorul mașinii și cea din exterior.
 - Cardul grupează valorile încărcării într-o secțiune colapsabilă „Încărcare”, iar programările și informațiile climatizării într-o secțiune colapsabilă „Climatizare”; entitățile încărcătorului se aleg din setările cardului.
 - Cardul permite adăugarea cu „+”, editarea și ștergerea mai multor programări săptămânale, fiecare cu zile, oră și temperatură proprii.
+- Cardul nu afișează mesajul despre fusul orar; programările folosesc în continuare fusul orar al Home Assistant.
+- În timpul climatizării, cardul afișează lângă stare un buton roșu de oprire; la apăsare, trimite oprirea către mașină numai după verificarea datelor proaspete și a condițiilor de siguranță. Programările săptămânale rămân neschimbate.
 - Programarea unică, butonul ei de salvare și afișarea ultimului rezultat sunt eliminate.
 - Acțiunile de adăugare, editare și ștergere a programărilor sunt butoane compacte cu pictograme.
 - Fiecare programare săptămânală poate fi dezactivată și reactivată individual, fără a fi ștearsă; când este dezactivată, pornirile ei viitoare nu se execută.

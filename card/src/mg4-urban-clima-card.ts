@@ -31,7 +31,6 @@ interface HassEntity {
 interface Hass {
   language?: string;
   locale?: { language?: string };
-  config?: { time_zone?: string };
   states: Record<string, HassEntity>;
   callService(
     domain: string,
@@ -282,10 +281,18 @@ class Mg4UrbanClimaCard extends LitElement {
                 : nothing}
             </div>`
           : nothing}
-        <div class="status status-${state === 'idle' && hasEnabledSchedule ? 'armed' : state}">
-          ${state === 'idle' && schedules.length
-            ? hasEnabledSchedule ? t.weekly_ready : t.weekly_paused
-            : t.state[state] ?? state}
+        <div class="status-row">
+          <div class="status status-${state === 'idle' && hasEnabledSchedule ? 'armed' : state}">
+            ${state === 'idle' && schedules.length
+              ? hasEnabledSchedule ? t.weekly_ready : t.weekly_paused
+              : t.state[state] ?? state}
+          </div>
+          ${state === 'running'
+            ? html`<button class="icon-button stop-button" aria-label=${t.stop_climate}
+                title=${t.stop_climate} ?disabled=${this._busy} @click=${this._cancel}>
+                <ha-icon icon="mdi:close" aria-hidden="true"></ha-icon>
+              </button>`
+            : nothing}
         </div>
         ${state === 'running'
           ? html`<div class="detail">
@@ -307,9 +314,6 @@ class Mg4UrbanClimaCard extends LitElement {
               <ha-icon icon="mdi:plus" aria-hidden="true"></ha-icon>
             </button>
           </div>
-          ${this.hass?.config?.time_zone
-            ? html`<div class="detail">${fill(t.timezone, { timezone: this.hass.config.time_zone })}</div>`
-            : nothing}
           ${schedules.length
             ? html`<div class="schedule-list">
                 ${schedules.map((schedule) => html`
@@ -372,9 +376,6 @@ class Mg4UrbanClimaCard extends LitElement {
                   <button ?disabled=${this._busy} @click=${() => { this._weeklyEditing = null; this._error = ''; }}>${t.cancel}</button>
                 </div>
               </div>`
-            : nothing}
-          ${state === 'running' || state === 'refreshing'
-            ? html`<div class="buttons"><button ?disabled=${this._busy} @click=${this._cancel}>${t.cancel}</button></div>`
             : nothing}
           </div>
         </details>
@@ -604,6 +605,21 @@ class Mg4UrbanClimaCard extends LitElement {
     .status {
       font-size: 1.2em;
       font-weight: 500;
+    }
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .stop-button {
+      flex: none;
+      color: var(--error-color, #db4437);
+      border-color: var(--error-color, #db4437);
+    }
+    .stop-button:focus-visible {
+      outline: 2px solid var(--error-color, #db4437);
+      outline-offset: 3px;
     }
     .status-armed {
       color: var(--primary-color);

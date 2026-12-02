@@ -22,7 +22,7 @@ See the [Home Assistant Marketplace documentation](https://www.home-assistant.io
 |---|---|
 | `sensor` *Session* | `idle`, `refreshing`, `running`, with the details as attributes |
 
-The `mg4_urban_clima.cancel` action targets the *Session* sensor and ends a running session without further commands.
+The `mg4_urban_clima.cancel` action targets the *Session* sensor and ends a running session. It refreshes car data first and sends a climate-off command only if this integration started the run and the car is still locked with all doors closed. If those checks fail, it leaves the car untouched and reports why. Weekly schedules remain active.
 
 On upgrade, any previously armed one-off schedule is discarded and its entities and action are removed. Weekly schedules are preserved.
 
@@ -41,6 +41,8 @@ Actions `mg4_urban_clima.save_weekly_schedule`, `mg4_urban_clima.delete_weekly_s
 3. It sets the target temperature, then switches the air conditioning on, and checks the car's *Command errors* event.
 4. The car ends a remote run by itself after about 10 minutes. A little after that it refreshes again: target reached → done; otherwise it starts again, up to the start limit (default 2) and the session ceiling (default 60 minutes).
 5. If the car is unlocked, a door opens, someone else controls the climate, the data cannot be trusted, or a command is refused or unconfirmed, it **hands control back**: no further commands, and a persistent notification says why.
+
+The card's red X beside the running status, or the `mg4_urban_clima.cancel` action, requests an immediate stop. The integration refreshes car data and switches the climate off only when it still owns the run and the car is locked with all doors closed; otherwise it sends no stop command and reports the reason. This does not disable weekly schedules.
 
 Limits (start count, minimum battery, session length, refresh attempts) are in the integration's options.
 

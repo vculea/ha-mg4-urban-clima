@@ -3,6 +3,7 @@ interface Strings {
   card_description: string;
   temperature: string;
   cancel: string;
+  stop_climate: string;
   state: Record<string, string>;
   interior: string;
   exterior: string;
@@ -26,7 +27,6 @@ interface Strings {
   problem_days: string;
   problem_time: string;
   pending_target: string;
-  timezone: string;
   weekly_ready: string;
   weekly_paused: string;
   schedule_switch: string;
@@ -62,6 +62,7 @@ const en: Strings = {
   card_description: 'Schedule climate runs for the MG4.',
   temperature: 'Temperature',
   cancel: 'Cancel',
+  stop_climate: 'Stop climate',
   state: {
     idle: 'Idle',
     refreshing: 'Refreshing car data',
@@ -89,7 +90,6 @@ const en: Strings = {
   problem_days: 'Select at least one day.',
   problem_time: 'Choose a time.',
   pending_target: 'Next cycle: {temperature} °C',
-  timezone: 'Times use Home Assistant time zone: {timezone}',
   weekly_ready: 'Weekly schedules active',
   weekly_paused: 'Weekly schedules disabled',
   schedule_switch: 'Weekly schedule',
@@ -125,6 +125,7 @@ const ro: Strings = {
   card_description: 'Programează porniri ale climatizării MG4.',
   temperature: 'Temperatură',
   cancel: 'Anulează',
+  stop_climate: 'Oprește climatizarea',
   state: {
     idle: 'Inactiv',
     refreshing: 'Se actualizează datele mașinii',
@@ -152,7 +153,6 @@ const ro: Strings = {
   problem_days: 'Selectează cel puțin o zi.',
   problem_time: 'Alege ora.',
   pending_target: 'Ciclul următor: {temperature} °C',
-  timezone: 'Orele folosesc fusul orar Home Assistant: {timezone}',
   weekly_ready: 'Programări săptămânale active',
   weekly_paused: 'Programări săptămânale dezactivate',
   schedule_switch: 'Programare săptămânală',

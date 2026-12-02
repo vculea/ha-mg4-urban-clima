@@ -83,6 +83,23 @@ async def test_temperature_attributes_follow_source_sensors(hass, car, rig):
     assert attributes["exterior_temperature"] == 7
 
 
+@pytest.mark.parametrize(
+    ("locked", "doors_open", "expected_result"),
+    [(False, False, RESULT_UNLOCKED), (True, True, RESULT_DOOR_OPEN)],
+)
+async def test_user_cancel_does_not_stop_climate_when_safety_check_fails(
+    hass, freezer, car, rig, locked, doors_open, expected_result
+):
+    await schedule_and_start(hass, freezer, rig)
+    car.locked = locked
+    car.doors_open = doors_open
+
+    await rig.async_cancel()
+
+    assert rig.test_result == expected_result
+    assert (AC, "turn_off", None) not in car.commands()
+
+
 async def test_heats_and_ends_when_the_target_is_reached(hass, freezer, car, rig):
     await schedule_and_start(hass, freezer, rig)
 
@@ -277,7 +294,7 @@ async def test_a_door_opening_during_a_run_ends_it_without_another_command(
     assert car.commands() == commands
 
 
-async def test_cancelling_a_run_sends_nothing_more(hass, freezer, car, rig):
+async def test_cancelling_a_run_stops_owned_climate(hass, freezer, car, rig):
     await schedule_and_start(hass, freezer, rig)
     commands = list(car.commands())
 
@@ -288,7 +305,8 @@ async def test_cancelling_a_run_sends_nothing_more(hass, freezer, car, rig):
 
     assert rig.test_result == RESULT_CANCELLED
     assert len(rig.weekly_schedules) == 1
-    assert car.commands() == commands
+    assert rig.state == STATE_IDLE
+    assert car.commands() == commands + [(AC, "turn_off", None)]
 
 
 # --- Home Assistant restarts ---------------------------------------------------

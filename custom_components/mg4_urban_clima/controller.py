@@ -426,6 +426,13 @@ class ClimateController:
             result, detail = await self._session()
         except asyncio.CancelledError:
             result, detail = self._cancel_reason or (RESULT_CANCELLED, {})
+            if self._cancel_reason and result == RESULT_CANCELLED:
+                self._stop_watching()
+                try:
+                    result, detail = await self._stop_after_user_cancel()
+                except Exception:  # noqa: BLE001 - report failed stop as a session error
+                    _LOGGER.exception("Could not stop climate after user cancellation")
+                    result = RESULT_ERROR
         except Exception:  # noqa: BLE001 - a session must always end cleanly
             _LOGGER.exception("Climate session failed")
             result = RESULT_ERROR
@@ -457,6 +464,28 @@ class ClimateController:
             )
         await self._save()
         self._changed()
+
+    async def _stop_after_user_cancel(self) -> tuple[str, dict[str, Any]]:
+        if not self._owned:
+            return RESULT_CANCELLED, {}
+        snapshot = await self._fresh_snapshot()
+        if snapshot is None:
+            return RESULT_UNRELIABLE_DATA, {}
+        if snapshot.ac_on is False:
+            return RESULT_CANCELLED, {}
+        if snapshot.ac_on is None:
+            return RESULT_UNRELIABLE_DATA, {}
+        if snapshot.lock_state == "unlocked":
+            return RESULT_UNLOCKED, {}
+        if snapshot.lock_state != "locked":
+            return RESULT_UNRELIABLE_DATA, {}
+        if any(door is True for door in snapshot.doors_open):
+            return RESULT_DOOR_OPEN, {}
+        if any(door is None for door in snapshot.doors_open):
+            return RESULT_UNRELIABLE_DATA, {}
+        if failure := await self._stop():
+            return failure, {}
+        return RESULT_CANCELLED, {}
 
     def _local_start(self, start: datetime | None = None) -> str:
         if start is None:
