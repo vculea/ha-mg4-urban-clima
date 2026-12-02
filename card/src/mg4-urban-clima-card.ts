@@ -88,12 +88,26 @@ class Mg4UrbanClimaCard extends LitElement {
     const temperature = this._temperature ?? a.target_temperature ?? 21;
     const state = entity.state;
     const editable = canArm(state);
+    const hasInteriorTemperature =
+      a.interior_temperature !== null && a.interior_temperature !== undefined;
+    const hasExteriorTemperature =
+      a.exterior_temperature !== null && a.exterior_temperature !== undefined;
     const locale = this.hass?.locale?.language ?? this.hass?.language;
     const when = (iso: string | null) =>
       iso ? new Date(iso).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' }) : '';
 
     return html`<ha-card .header=${this._config.title ?? t.card_name}>
       <div class="content">
+        ${hasInteriorTemperature || hasExteriorTemperature
+          ? html`<div class="temps">
+              ${hasInteriorTemperature
+                ? html`<span class="detail">${t.interior}: ${a.interior_temperature} °C</span>`
+                : nothing}
+              ${hasExteriorTemperature
+                ? html`<span class="detail">${t.exterior}: ${a.exterior_temperature} °C</span>`
+                : nothing}
+            </div>`
+          : nothing}
         <div class="status status-${state}">${t.state[state] ?? state}</div>
         ${state === 'armed' && a.start
           ? html`<div class="detail">${t.scheduled_for} ${when(a.start)}</div>`
@@ -103,12 +117,6 @@ class Mg4UrbanClimaCard extends LitElement {
               ${t.starts}: ${a.starts ?? 0}/${a.max_starts}
               ${a.deadline ? html` · ${t.until} ${when(a.deadline)}` : nothing}
             </div>`
-          : nothing}
-        ${a.interior_temperature !== null && a.interior_temperature !== undefined
-          ? html`<div class="detail">${t.interior}: ${a.interior_temperature} °C</div>`
-          : nothing}
-        ${a.exterior_temperature !== null && a.exterior_temperature !== undefined
-          ? html`<div class="detail">${t.exterior}: ${a.exterior_temperature} °C</div>`
           : nothing}
 
         <div class="row">
@@ -234,6 +242,11 @@ class Mg4UrbanClimaCard extends LitElement {
     .label {
       color: var(--secondary-text-color);
       font-size: 0.9em;
+    }
+    .temps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 16px;
     }
     .row {
       display: flex;
