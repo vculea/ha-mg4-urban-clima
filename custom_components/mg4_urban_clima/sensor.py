@@ -1,4 +1,4 @@
-"""Sensors: the session's state and the result of the last one."""
+"""Sensor exposing the session state and weekly schedules."""
 
 from __future__ import annotations
 
@@ -13,11 +13,7 @@ from homeassistant.helpers import config_validation as cv, entity_platform
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
-    ATTR_START,
-    ATTR_TEMPERATURE,
     DOMAIN,
-    RESULTS,
-    SERVICE_ARM,
     SERVICE_CANCEL,
     STATES,
 )
@@ -29,17 +25,9 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     controller: ClimateController = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities([SessionSensor(controller), LastResultSensor(controller)])
+    async_add_entities([SessionSensor(controller)])
 
     platform = entity_platform.async_get_current_platform()
-    platform.async_register_entity_service(
-        SERVICE_ARM,
-        {
-            vol.Required(ATTR_START): cv.datetime,
-            vol.Optional(ATTR_TEMPERATURE): vol.Coerce(float),
-        },
-        "async_arm",
-    )
     platform.async_register_entity_service(SERVICE_CANCEL, None, "async_cancel")
     platform.async_register_entity_service(
         "save_weekly_schedule",
@@ -85,9 +73,7 @@ class SessionSensor(ControllerEntity, SensorEntity):
         c = self.controller
         low, high, step = c.temperature_range()
         return {
-            "armed": c.armed,
-            "start": _iso(c.start),
-            "target_temperature": c._active_target if c.running else c.target,
+            "target_temperature": c._active_target if c.running else None,
             "min_temperature": low,
             "max_temperature": high,
             "temperature_step": step,
@@ -97,18 +83,12 @@ class SessionSensor(ControllerEntity, SensorEntity):
             "max_starts": c.max_starts,
             "interior_temperature": c.temperature,
             "exterior_temperature": c.exterior_temperature,
-            "last_result": c.last_result,
-            "last_result_at": _iso(c.last_result_at),
-            "last_message": c.last_message,
             "weekly_schedules": c.weekly_schedules,
             "pending_temperature": c._pending_target,
         }
 
-    async def async_arm(self, start, temperature: float | None = None) -> None:
-        await self.controller.async_arm(start, temperature)
-
     async def async_cancel(self) -> None:
-        await self.controller.async_disarm()
+        await self.controller.async_cancel()
 
     async def async_save_weekly_schedule(
         self, time: str, days: list[int], temperature: float, schedule_id: str | None = None
@@ -120,22 +100,3 @@ class SessionSensor(ControllerEntity, SensorEntity):
 
     async def async_set_weekly_schedule_enabled(self, schedule_id: str, enabled: bool) -> None:
         await self.controller.async_set_weekly_enabled(schedule_id, enabled)
-
-
-class LastResultSensor(ControllerEntity, SensorEntity):
-    """How the last session ended, with the explanation as an attribute."""
-
-    _attr_device_class = SensorDeviceClass.ENUM
-    _attr_options = RESULTS
-
-    def __init__(self, controller: ClimateController) -> None:
-        super().__init__(controller, "last_result")
-
-    @property
-    def native_value(self) -> str | None:
-        return self.controller.last_result
-
-    @property
-    def extra_state_attributes(self) -> dict[str, Any]:
-        c = self.controller
-        return {"finished_at": _iso(c.last_result_at), "message": c.last_message}

@@ -79,71 +79,21 @@
     }
   },
   "entity": {
-    "datetime": {
-      "start": {
-        "name": "Pornire"
-      }
-    },
-    "number": {
-      "target_temperature": {
-        "name": "Temperatură țintă"
-      }
-    },
-    "switch": {
-      "armed": {
-        "name": "Armat"
-      }
-    },
     "sensor": {
       "session": {
         "name": "Sesiune",
         "state": {
           "idle": "Inactiv",
-          "armed": "Armat",
           "refreshing": "Se actualizează datele",
           "running": "Climatizare pornită"
-        }
-      },
-      "last_result": {
-        "name": "Ultimul rezultat",
-        "state": {
-          "target_reached": "Țintă atinsă",
-          "already_at_target": "Deja la țintă",
-          "time_limit": "Limită de timp atinsă",
-          "max_starts": "Limită de porniri atinsă",
-          "cancelled": "Anulat",
-          "missed": "Ratat",
-          "interrupted": "Întrerupt",
-          "manual_control": "Climatizare controlată din altă parte",
-          "unlocked": "Mașină descuiată",
-          "door_open": "Ușă deschisă",
-          "low_battery": "Baterie prea scăzută",
-          "unreliable_data": "Date nefiabile",
-          "command_refused": "Comandă refuzată",
-          "command_unconfirmed": "Comandă neconfirmată",
-          "error": "Eroare"
         }
       }
     }
   },
   "services": {
-    "arm": {
-      "name": "Armare",
-      "description": "Programează o singură pornire a climatizării. Armarea se consumă la rulare; armează din nou pentru următoarea.",
-      "fields": {
-        "start": {
-          "name": "Pornire",
-          "description": "Când pornește climatizarea, nu când trebuie atinsă temperatura."
-        },
-        "temperature": {
-          "name": "Temperatură",
-          "description": "Temperatura țintă. Lasă gol pentru a o păstra pe cea curentă."
-        }
-      }
-    },
     "cancel": {
       "name": "Anulare",
-      "description": "Dezarmează programarea și încheie o sesiune în curs fără a mai trimite comenzi."
+      "description": "Încheie o sesiune în curs fără a mai trimite comenzi."
     },
     "save_weekly_schedule": {
       "name": "Salvează programarea săptămânală",
@@ -169,15 +119,6 @@
     }
   },
   "exceptions": {
-    "session_running": {
-      "message": "O sesiune este în curs; așteaptă să se încheie sau anuleaz-o."
-    },
-    "start_in_past": {
-      "message": "Ora de pornire trebuie să fie în viitor."
-    },
-    "start_missing": {
-      "message": "Setează mai întâi ora de pornire."
-    },
     "temperature_out_of_range": {
       "message": "Temperatura trebuie să fie între {min} și {max} °C."
     },

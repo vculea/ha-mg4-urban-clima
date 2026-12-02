@@ -31,6 +31,7 @@ from custom_components.mg4_urban_clima.const import (
     CONF_EXTERIOR_TEMPERATURE,
     DOMAIN,
 )
+from custom_components.mg4_urban_clima.controller import ClimateController
 
 BUTTON = "button.mg_update_vehicle_data"
 CLIMATE = "climate.mg_climate"
@@ -67,6 +68,18 @@ ENTRY_DATA = {
 def auto_enable_custom_integrations(enable_custom_integrations):
     """Let Home Assistant load the integration from custom_components."""
     yield
+
+
+@pytest.fixture(autouse=True)
+def capture_session_result(monkeypatch):
+    """Keep session outcome assertions independent of exposed entities."""
+    finish = ClimateController._finish
+
+    async def record_result(controller, result, detail):
+        controller.test_result = result
+        await finish(controller, result, detail)
+
+    monkeypatch.setattr(ClimateController, "_finish", record_result)
 
 
 class Car:

@@ -68,18 +68,6 @@ async def test_weekly_rejects_invalid_and_conflicting_schedules(hass, car):
     assert len(controller.weekly_schedules) == 1
 
 
-async def test_weekly_runs_without_discarding_future_oneoff(hass, freezer, car):
-    controller = controller_of(hass, await setup_entry(hass))
-    first = future_minute(2)
-    oneoff = first + timedelta(minutes=30)
-    await controller.async_arm(oneoff, 23)
-    local = dt_util.as_local(first)
-    await controller.async_save_weekly(local.strftime("%H:%M"), [local.weekday()], 22)
-    await advance(hass, freezer, (first - dt_util.utcnow()).total_seconds())
-    assert car.commands() == [(TARGET_NUMBER, "set_value", 22), (AC, "turn_on", None)]
-    assert controller.armed and controller.start == oneoff and controller.target == 23
-
-
 async def test_overlap_waits_for_cycle_and_keeps_start_budget(hass, freezer, car):
     controller = controller_of(hass, await setup_entry(hass))
     first = future_minute(2)
@@ -100,22 +88,7 @@ async def test_overlap_waits_for_cycle_and_keeps_start_budget(hass, freezer, car
     ]
     car.ac_on = False
     await advance(hass, freezer, 11 * 60)
-    assert controller.last_result == RESULT_MAX_STARTS
-
-
-async def test_oneoff_due_during_weekly_session_waits_for_the_next_cycle(hass, freezer, car):
-    controller = controller_of(hass, await setup_entry(hass))
-    first = future_minute(2)
-    local = dt_util.as_local(first)
-    await controller.async_save_weekly(local.strftime("%H:%M"), [local.weekday()], 22)
-    await controller.async_arm(first + timedelta(minutes=2), 24)
-    await advance(hass, freezer, (first - dt_util.utcnow()).total_seconds())
-    await advance(hass, freezer, 120)
-    assert not controller.armed
-    assert controller._pending_target == 24
-    car.ac_on = False
-    await advance(hass, freezer, 9 * 60)
-    assert car.commands()[-2:] == [(TARGET_NUMBER, "set_value", 24), (AC, "turn_on", None)]
+    assert controller.test_result == RESULT_MAX_STARTS
 
 
 async def test_unlock_while_replacement_waits_sends_no_further_commands(hass, freezer, car):
@@ -130,7 +103,7 @@ async def test_unlock_while_replacement_waits_sends_no_further_commands(hass, fr
     car.locked = False
     car.publish()
     await advance(hass, freezer, 60)
-    assert controller.last_result == RESULT_UNLOCKED
+    assert controller.test_result == RESULT_UNLOCKED
     assert car.commands() == commands
 
 
@@ -237,8 +210,8 @@ async def test_cancelling_before_session_task_starts_leaves_no_running_session(
         "async_create_background_task",
         lambda _entry, hass, coro, **_kwargs: hass.loop.create_task(coro),
     )
-    controller._launch(dt_util.utcnow(), 22, oneoff=False)
-    await controller.async_disarm()
+    controller._launch(dt_util.utcnow(), 22)
+    await controller.async_cancel()
     assert not controller.running
     assert not car.commands()
 

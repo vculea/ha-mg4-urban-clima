@@ -2,7 +2,7 @@
 
 A Home Assistant custom integration that starts the climate of an **MG4 EV Urban** on a schedule, at a temperature you choose. It drives the entities of the [MG SAIC](https://github.com/townsmcp/mg-saic-ha) integration, which must already be installed and working.
 
-The card supports multiple weekly schedules, each with its own time, weekdays and temperature. Use **Add schedule** to create one; each schedule can be edited, deleted, or temporarily disabled with its switch. The existing one-off schedule and its entities and actions remain available.
+The card supports multiple weekly schedules, each with its own time, weekdays and temperature. Use **Add schedule** to create one; each schedule can be edited, deleted, or temporarily disabled with its switch.
 
 ## Install (HACS)
 
@@ -15,13 +15,11 @@ The card supports multiple weekly schedules, each with its own time, weekdays an
 
 | Entity | Purpose |
 |---|---|
-| `datetime` *Start* | When the climate **starts** (not when the target must be reached) |
-| `number` *Target temperature* | Range and step follow the car's climate entity |
-| `switch` *Armed* | Arm / cancel the schedule |
-| `sensor` *Session* | `idle`, `armed`, `refreshing`, `running`, with the details as attributes |
-| `sensor` *Last result* | How the last session ended, with the explanation in `message` |
+| `sensor` *Session* | `idle`, `refreshing`, `running`, with the details as attributes |
 
-Actions: `mg4_urban_clima.arm` (`start`, optional `temperature`) and `mg4_urban_clima.cancel`, both targeting the *Session* sensor.
+The `mg4_urban_clima.cancel` action targets the *Session* sensor and ends a running session without further commands.
+
+On upgrade, any previously armed one-off schedule is discarded and its entities and action are removed. Weekly schedules are preserved.
 
 The card shows the temperature range and step reported by the climate entity. Values outside that range or step are rejected rather than changed automatically; if the entity does not provide a range, the default is 17–33 °C in 1 °C steps.
 

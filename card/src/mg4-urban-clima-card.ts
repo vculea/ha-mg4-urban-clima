@@ -1,14 +1,7 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { fill, strings } from './i18n';
-import {
-  canArm,
-  canCancel,
-  startProblem,
-  toInputValue,
-  toIso,
-  validTemperature,
-} from './schedule';
+import { validTemperature } from './schedule';
 
 const DOMAIN = 'mg4_urban_clima';
 const CARD = 'mg4-urban-clima-card';
@@ -49,8 +42,6 @@ class Mg4UrbanClimaCard extends LitElement {
   static properties = {
     hass: { attribute: false },
     _config: { state: true },
-    _start: { state: true },
-    _temperature: { state: true },
     _error: { state: true },
     _busy: { state: true },
     _weeklyEditing: { state: true },
@@ -61,9 +52,6 @@ class Mg4UrbanClimaCard extends LitElement {
 
   hass?: Hass;
   private _config: CardConfig = {};
-  /** What the user typed; null until touched, so the saved schedule shows. */
-  private _start: string | null = null;
-  private _temperature: string | null = null;
   private _error = '';
   private _busy = false;
   private _weeklyEditing: string | null = null;
@@ -77,7 +65,7 @@ class Mg4UrbanClimaCard extends LitElement {
 
   static getStubConfig(hass: Hass): CardConfig {
     const entity = Object.keys(hass.states).find(
-      (id) => id.startsWith('sensor.') && 'last_result' in (hass.states[id].attributes ?? {}) && 'max_starts' in hass.states[id].attributes,
+      (id) => id.startsWith('sensor.') && 'weekly_schedules' in (hass.states[id].attributes ?? {}) && 'max_starts' in hass.states[id].attributes,
     );
     return { entity: entity ?? '' };
   }
@@ -102,15 +90,12 @@ class Mg4UrbanClimaCard extends LitElement {
     if (!entity) return this._message(fill(t.not_found, { entity: id }));
 
     const a = entity.attributes;
-    const startValue = this._start ?? toInputValue(a.start);
-    const temperature = this._temperature ?? a.target_temperature ?? 21;
     const minTemperature = a.min_temperature ?? 17;
     const maxTemperature = a.max_temperature ?? 33;
     const temperatureStep = a.temperature_step ?? 1;
     const schedules: WeeklySchedule[] = Array.isArray(a.weekly_schedules) ? a.weekly_schedules : [];
     const hasEnabledSchedule = schedules.some((schedule) => schedule.enabled !== false);
     const state = entity.state;
-    const editable = canArm(state);
     const hasInteriorTemperature =
       a.interior_temperature !== null && a.interior_temperature !== undefined;
     const hasExteriorTemperature =
@@ -142,11 +127,6 @@ class Mg4UrbanClimaCard extends LitElement {
             ? hasEnabledSchedule ? t.weekly_ready : t.weekly_paused
             : t.state[state] ?? state}
         </div>
-        ${state === 'armed' && a.start
-          ? html`<div class="detail">
-              ${t.scheduled_for} ${when(a.start)} · ${t.temperature}: ${a.target_temperature} °C
-            </div>`
-          : nothing}
         ${state === 'running'
           ? html`<div class="detail">
               ${t.starts}: ${a.starts ?? 0}/${a.max_starts}
@@ -237,57 +217,8 @@ class Mg4UrbanClimaCard extends LitElement {
 
         ${this._error ? html`<div class="error" role="alert">${this._error}</div>` : nothing}
 
-        <strong class="oneoff-title">${t.oneoff_title}</strong>
-        <div class="row">
-          <label>
-            <span>${t.start}</span>
-            <input
-              type="datetime-local"
-              .value=${startValue}
-              ?disabled=${!editable || this._busy}
-              @input=${(e: Event) => this._edit('start', (e.target as HTMLInputElement).value)}
-            />
-          </label>
-          <label>
-            <span>${t.temperature}</span>
-            <input
-              type="number"
-              min=${minTemperature}
-              max=${maxTemperature}
-              step=${temperatureStep}
-              .value=${String(temperature)}
-              ?disabled=${!editable || this._busy}
-              @input=${(e: Event) =>
-                this._edit('temperature', (e.target as HTMLInputElement).value)}
-            />
-            <span class="detail">${fill(t.temperature_range, {
-              min: minTemperature,
-              max: maxTemperature,
-              step: temperatureStep,
-            })}</span>
-          </label>
-        </div>
-
-        <div class="buttons">
-          ${editable
-            ? html`<button class="primary" ?disabled=${this._busy} @click=${this._arm}>
-                ${state === 'armed' ? t.rearm : t.arm}
-              </button>`
-            : nothing}
-          ${canCancel(state)
-            ? html`<button ?disabled=${this._busy} @click=${this._cancel}>${t.cancel}</button>`
-            : nothing}
-        </div>
-
-        ${a.last_result
-          ? html`<div class="last">
-              <div class="label">${t.last_result}</div>
-              <div>
-                <strong>${t.result[a.last_result] ?? a.last_result}</strong>
-                ${a.last_result_at ? html` · ${when(a.last_result_at)}` : nothing}
-              </div>
-              ${a.last_message ? html`<div class="detail">${a.last_message}</div>` : nothing}
-            </div>`
+        ${state === 'running' || state === 'refreshing'
+          ? html`<div class="buttons"><button ?disabled=${this._busy} @click=${this._cancel}>${t.cancel}</button></div>`
           : nothing}
       </div>
     </ha-card>`;
@@ -295,34 +226,6 @@ class Mg4UrbanClimaCard extends LitElement {
 
   private _message(text: string): TemplateResult {
     return html`<ha-card><div class="content">${text}</div></ha-card>`;
-  }
-
-  private _edit(field: 'start' | 'temperature', value: string): void {
-    this._error = '';
-    if (field === 'start') this._start = value;
-    else this._temperature = value;
-  }
-
-  private async _arm(): Promise<void> {
-    const t = this._t;
-    const entity = this.hass?.states[this._config.entity ?? ''];
-    if (!entity || !this.hass) return;
-    const a = entity.attributes;
-    const input = this._start ?? toInputValue(a.start);
-    const problem = startProblem(input, Date.now());
-    if (problem) {
-      this._error = problem === 'missing' ? t.problem_missing : t.problem_past;
-      return;
-    }
-    const temperature = this._temperature ?? String(a.target_temperature ?? 21);
-    const min = a.min_temperature ?? 17;
-    const max = a.max_temperature ?? 33;
-    const step = a.temperature_step ?? 1;
-    if (!validTemperature(temperature, min, max, step)) {
-      this._error = fill(t.problem_temperature, { min, max, step });
-      return;
-    }
-    await this._call('arm', { start: toIso(input), temperature: Number(temperature) });
   }
 
   private async _cancel(): Promise<void> {
@@ -381,10 +284,6 @@ class Mg4UrbanClimaCard extends LitElement {
     this._error = '';
     try {
       await this.hass.callService(DOMAIN, service, data, { entity_id: this._config.entity });
-      if (service === 'arm' || service === 'cancel') {
-        this._start = null;
-        this._temperature = null;
-      }
       return true;
     } catch (err: any) {
       this._error = err?.message ?? String(err);
@@ -551,10 +450,6 @@ class Mg4UrbanClimaCard extends LitElement {
       border-radius: 8px;
       padding: 12px;
     }
-    .oneoff-title {
-      border-top: 1px solid var(--divider-color);
-      padding-top: 14px;
-    }
     .temp-item {
       display: inline-flex;
       align-items: center;
@@ -612,10 +507,6 @@ class Mg4UrbanClimaCard extends LitElement {
     }
     .error {
       color: var(--error-color);
-    }
-    .last {
-      border-top: 1px solid var(--divider-color);
-      padding-top: 12px;
     }
   `;
 }

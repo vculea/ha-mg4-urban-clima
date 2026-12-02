@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 DOMAIN = "mg4_urban_clima"
-VERSION = "0.1.6"
+VERSION = "0.1.7"
 
-PLATFORMS = ["datetime", "number", "sensor", "switch"]
+PLATFORMS = ["sensor"]
 
 CARD_FILENAME = "mg4-urban-clima-card.js"
 CARD_URL = f"/{DOMAIN}/{CARD_FILENAME}"
@@ -52,24 +52,19 @@ REFRESH_RETRY_PAUSE = 10
 DEFAULT_MIN_TEMP = 17.0
 DEFAULT_MAX_TEMP = 33.0
 DEFAULT_TEMP_STEP = 1.0
-DEFAULT_TARGET = 21.0
 
 FRESHNESS_LIVE = "live"
 
 # --- services / attributes ---------------------------------------------------
-SERVICE_ARM = "arm"
 SERVICE_CANCEL = "cancel"
-ATTR_START = "start"
-ATTR_TEMPERATURE = "temperature"
 
 # --- session states (state of the "Session" sensor) --------------------------
 STATE_IDLE = "idle"
-STATE_ARMED = "armed"
 STATE_REFRESHING = "refreshing"
 STATE_RUNNING = "running"
-STATES = [STATE_IDLE, STATE_ARMED, STATE_REFRESHING, STATE_RUNNING]
+STATES = [STATE_IDLE, STATE_REFRESHING, STATE_RUNNING]
 
-# --- results (state of the "Last result" sensor) -----------------------------
+# --- session outcomes --------------------------------------------------------
 RESULT_TARGET_REACHED = "target_reached"
 RESULT_ALREADY_AT_TARGET = "already_at_target"
 RESULT_TIME_LIMIT = "time_limit"
@@ -85,24 +80,6 @@ RESULT_UNRELIABLE_DATA = "unreliable_data"
 RESULT_COMMAND_REFUSED = "command_refused"
 RESULT_COMMAND_UNCONFIRMED = "command_unconfirmed"
 RESULT_ERROR = "error"
-
-RESULTS = [
-    RESULT_TARGET_REACHED,
-    RESULT_ALREADY_AT_TARGET,
-    RESULT_TIME_LIMIT,
-    RESULT_MAX_STARTS,
-    RESULT_CANCELLED,
-    RESULT_MISSED,
-    RESULT_INTERRUPTED,
-    RESULT_MANUAL_CONTROL,
-    RESULT_UNLOCKED,
-    RESULT_DOOR_OPEN,
-    RESULT_LOW_BATTERY,
-    RESULT_UNRELIABLE_DATA,
-    RESULT_COMMAND_REFUSED,
-    RESULT_COMMAND_UNCONFIRMED,
-    RESULT_ERROR,
-]
 
 # Results that end without needing the owner's attention (no notification).
 QUIET_RESULTS = {

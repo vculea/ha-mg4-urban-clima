@@ -79,71 +79,21 @@
     }
   },
   "entity": {
-    "datetime": {
-      "start": {
-        "name": "Start"
-      }
-    },
-    "number": {
-      "target_temperature": {
-        "name": "Target temperature"
-      }
-    },
-    "switch": {
-      "armed": {
-        "name": "Armed"
-      }
-    },
     "sensor": {
       "session": {
         "name": "Session",
         "state": {
           "idle": "Idle",
-          "armed": "Armed",
           "refreshing": "Refreshing data",
           "running": "Climate running"
-        }
-      },
-      "last_result": {
-        "name": "Last result",
-        "state": {
-          "target_reached": "Target reached",
-          "already_at_target": "Already at target",
-          "time_limit": "Time limit reached",
-          "max_starts": "Start limit reached",
-          "cancelled": "Cancelled",
-          "missed": "Missed",
-          "interrupted": "Interrupted",
-          "manual_control": "Climate controlled elsewhere",
-          "unlocked": "Car unlocked",
-          "door_open": "Door open",
-          "low_battery": "Battery too low",
-          "unreliable_data": "Unreliable data",
-          "command_refused": "Command refused",
-          "command_unconfirmed": "Command not confirmed",
-          "error": "Error"
         }
       }
     }
   },
   "services": {
-    "arm": {
-      "name": "Arm",
-      "description": "Schedules one climate run. Arming is used up by the run; arm again for the next one.",
-      "fields": {
-        "start": {
-          "name": "Start",
-          "description": "When the climate is to start, not when the target is to be reached."
-        },
-        "temperature": {
-          "name": "Temperature",
-          "description": "Target temperature. Leave empty to keep the current one."
-        }
-      }
-    },
     "cancel": {
       "name": "Cancel",
-      "description": "Disarms the schedule and ends a running session without sending further commands."
+      "description": "Ends a running session without sending further commands."
     },
     "save_weekly_schedule": {
       "name": "Save weekly schedule",
@@ -169,15 +119,6 @@
     }
   },
   "exceptions": {
-    "session_running": {
-      "message": "A session is running; wait for it to end or cancel it."
-    },
-    "start_in_past": {
-      "message": "The start time must be in the future."
-    },
-    "start_missing": {
-      "message": "Set the start time first."
-    },
     "temperature_out_of_range": {
       "message": "The temperature must be between {min} and {max} °C."
     },

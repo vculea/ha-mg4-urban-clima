@@ -2,17 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
-
-import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
-from homeassistant.util import dt as dt_util
 
 from custom_components.mg4_urban_clima.const import (
     CONF_AC_SWITCH,
@@ -29,11 +24,10 @@ from custom_components.mg4_urban_clima.const import (
     CONF_TEMPERATURE,
     CONF_EXTERIOR_TEMPERATURE,
     DOMAIN,
-    STATE_ARMED,
 )
 from custom_components.mg4_urban_clima.discovery import discover_car
 
-from .conftest import ENTRY_DATA, Car, advance, controller_of, setup_entry
+from .conftest import ENTRY_DATA, Car, controller_of, setup_entry
 
 # domain, unique-id suffix as MG SAIC writes it, entity id with the car's name
 MG_ENTITIES = [
@@ -184,82 +178,21 @@ async def test_options_keep_whole_numbers_and_clear_optional_entities(hass, car)
     assert controller_of(hass, entry).max_starts == 3
 
 
-async def test_the_schedule_can_be_set_through_its_entities(hass, freezer, car):
-    entry = await setup_entry(hass)
-    rig = controller_of(hass, entry)
-    start = dt_util.utcnow() + timedelta(hours=2)
-
-    await hass.services.async_call(
-        "datetime",
-        "set_value",
-        {"entity_id": "datetime.mg4_start", "datetime": start.isoformat()},
-        blocking=True,
-    )
-    await hass.services.async_call(
-        "number",
-        "set_value",
-        {"entity_id": "number.mg4_target_temperature", "value": 24},
-        blocking=True,
-    )
-    await hass.services.async_call(
-        "switch", "turn_on", {"entity_id": "switch.mg4_armed"}, blocking=True
-    )
-
-    assert rig.state == STATE_ARMED
-    assert rig.target == 24
-    assert hass.states.get("sensor.mg4_session").state == STATE_ARMED
-    number = hass.states.get("number.mg4_target_temperature")
-    assert (number.attributes["min"], number.attributes["max"]) == (17, 33)
-
-    await hass.services.async_call(
-        "switch", "turn_off", {"entity_id": "switch.mg4_armed"}, blocking=True
-    )
-    assert hass.states.get("sensor.mg4_session").state == "idle"
-    assert hass.states.get("sensor.mg4_last_result").state == "cancelled"
-
-
-async def test_arm_and_cancel_actions(hass, freezer, car):
-    await setup_entry(hass)
-    start = dt_util.utcnow() + timedelta(hours=1)
-
-    await hass.services.async_call(
-        DOMAIN,
-        "arm",
-        {
-            "entity_id": "sensor.mg4_session",
-            "start": start.isoformat(),
-            "temperature": 23,
-        },
-        blocking=True,
-    )
-    state = hass.states.get("sensor.mg4_session")
-    assert state.state == STATE_ARMED
-    assert state.attributes["target_temperature"] == 23
-
-    await hass.services.async_call(
-        DOMAIN, "cancel", {"entity_id": "sensor.mg4_session"}, blocking=True
-    )
-    assert hass.states.get("sensor.mg4_session").state == "idle"
-
-
-async def test_arming_without_a_start_time_is_refused(hass, car):
-    await setup_entry(hass)
-    with pytest.raises(ServiceValidationError):
-        await hass.services.async_call(
-            "switch", "turn_on", {"entity_id": "switch.mg4_armed"}, blocking=True
+async def test_removed_entities_are_deleted_from_registry(hass, car):
+    entry = MockConfigEntry(domain=DOMAIN, title="MG4", data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    old_entities = [
+        registry.async_get_or_create(domain, DOMAIN, f"{entry.entry_id}_{key}", config_entry=entry)
+        for domain, key in (
+            ("datetime", "start"),
+            ("number", "target_temperature"),
+            ("switch", "armed"),
+            ("sensor", "last_result"),
         )
-
-
-async def test_the_schedule_is_kept_across_a_reload(hass, freezer, car):
-    entry = await setup_entry(hass)
-    rig = controller_of(hass, entry)
-    start = dt_util.utcnow() + timedelta(hours=1)
-    await rig.async_arm(start, 23)
-
-    assert await hass.config_entries.async_reload(entry.entry_id)
+    ]
+    assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    rig = controller_of(hass, entry)
-
-    assert rig.armed and rig.target == 23 and rig.start == start
-    await advance(hass, freezer, 3600)
-    assert rig.running
+    assert all(registry.async_get(entity.entity_id) is None for entity in old_entities)
+    assert hass.states.get("sensor.mg4_session") is not None
+    assert not hass.services.has_service(DOMAIN, "arm")

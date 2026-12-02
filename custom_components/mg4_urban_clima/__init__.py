@@ -1,4 +1,4 @@
-"""MG4 Urban Clima: a one-off scheduled climate run for an MG4 EV."""
+"""MG4 Urban Clima: scheduled climate runs for an MG4 EV."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.typing import ConfigType
 
 from .const import (
@@ -41,6 +42,16 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    registry = er.async_get(hass)
+    for domain, key in (
+        ("datetime", "start"),
+        ("number", "target_temperature"),
+        ("switch", "armed"),
+        ("sensor", "last_result"),
+    ):
+        entity_id = registry.async_get_entity_id(domain, DOMAIN, f"{entry.entry_id}_{key}")
+        if entity_id:
+            registry.async_remove(entity_id)
     # Options (edited later) override the data given at creation.
     config = {**entry.data, **entry.options}
     if not config.get(CONF_EXTERIOR_TEMPERATURE):
