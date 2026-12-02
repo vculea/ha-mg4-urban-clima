@@ -102,13 +102,13 @@ class Mg4UrbanClimaCard extends LitElement {
           ? html`<div class="temps">
               ${hasInteriorTemperature
                 ? html`<span class="detail temp-item">
-                    <ha-icon icon="mdi:home-thermometer" aria-hidden="true"></ha-icon>
+                    <ha-icon icon="mdi:car-seat" aria-hidden="true"></ha-icon>
                     <span>${t.interior}: ${a.interior_temperature} °C</span>
                   </span>`
                 : nothing}
               ${hasExteriorTemperature
                 ? html`<span class="detail temp-item">
-                    <ha-icon icon="mdi:weather-sunny" aria-hidden="true"></ha-icon>
+                    <ha-icon icon="mdi:car" aria-hidden="true"></ha-icon>
                     <span>${t.exterior}: ${a.exterior_temperature} °C</span>
                   </span>`
                 : nothing}
@@ -116,12 +116,16 @@ class Mg4UrbanClimaCard extends LitElement {
           : nothing}
         <div class="status status-${state}">${t.state[state] ?? state}</div>
         ${state === 'armed' && a.start
-          ? html`<div class="detail">${t.scheduled_for} ${when(a.start)}</div>`
+          ? html`<div class="detail">
+              ${t.scheduled_for} ${when(a.start)} · ${t.temperature}: ${a.target_temperature} °C
+            </div>`
           : nothing}
         ${state === 'running'
           ? html`<div class="detail">
               ${t.starts}: ${a.starts ?? 0}/${a.max_starts}
-              ${a.deadline ? html` · ${t.until} ${when(a.deadline)}` : nothing}
+              ${a.deadline
+                ? html` · ${t.until} ${when(a.deadline)} · ${t.temperature}: ${a.target_temperature} °C`
+                : nothing}
             </div>`
           : nothing}
 

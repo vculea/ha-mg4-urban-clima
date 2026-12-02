@@ -23,5 +23,7 @@ Ce a cerut proprietarul pentru MG4 Urban Clima. Detaliile și limitările sunt �
 - Temperatura interioară se acceptă doar dacă `data_freshness` este `live` și senzorul a fost scris după actualizare; altfel datele sunt considerate nefiabile.
 - Cardul afișează atât temperatura interioară folosită de sesiune, cât și temperatura exterioară raportată de mașină.
 - Cardul afișează temperaturile interioară și exterioară pe același rând, deasupra stării programării.
+- Cardul folosește pictograme distincte pentru temperatura din interiorul mașinii și cea din exterior.
+- Cardul afișează temperatura țintă lângă data și ora programării.
 - Notificările sunt notificări persistente Home Assistant.
 - Testarea pe mașină doar cu acord separat explicit.
