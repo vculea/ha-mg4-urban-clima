@@ -18,9 +18,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: home-assistant/actions/hassfest@master
 
-  hacs:
+  marketplace:
+    name: Marketplace compatibility
     runs-on: ubuntu-latest
     steps:
-      - uses: hacs/action@main
+      - name: Validate Marketplace compatibility
+        uses: hacs/action@main
         with:
           category: integration

@@ -1,6 +1,6 @@
 name: Release
 
-# Pushing a tag like v0.1.0 publishes a GitHub release, which HACS offers as
+# Pushing a tag like v0.1.0 publishes a GitHub release, which the Marketplace offers as
 # an update. The tag must match "version" in manifest.json.
 on:
   push:

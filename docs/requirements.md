@@ -4,7 +4,7 @@ Ce a cerut proprietarul pentru MG4 Urban Clima. Detaliile și limitările sunt �
 
 ## Cerința inițială
 
-- Un proiect separat, instalabil în Home Assistant din repository (HACS).
+- Un proiect separat, instalabil în Home Assistant din repository (Marketplace).
 - Utilizatorul setează zilele, ora de pornire și temperatura dorită pentru programări săptămânale.
 - Ora este momentul **pornirii**, nu ora la care temperatura trebuie atinsă.
 - Climatizarea se oprește singură după ~10 minute; dacă ținta nu e atinsă, se repornește, în limita comenzilor acceptate de mașină.
@@ -16,7 +16,7 @@ Ce a cerut proprietarul pentru MG4 Urban Clima. Detaliile și limitările sunt �
 
 ## Decizii confirmate
 
-- Domeniu `mg4_urban_clima`; Home Assistant minim 2026.11.0; instalare prin HACS.
+- Domeniu `mg4_urban_clima`; Home Assistant minim 2026.11.0; instalare prin Marketplace.
 - Interfață: senzor pentru starea sesiunii și un card Lovelace dedicat.
 - Maximum 2 porniri per sesiune (configurabil).
 - Dacă bugetul de comenzi SAIC era deja consumat: se încearcă oricum; la primul refuz se oprește și se notifică.

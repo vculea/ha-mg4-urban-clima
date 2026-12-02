@@ -4,12 +4,17 @@ A Home Assistant custom integration that starts the climate of an **MG4 EV Urban
 
 The card supports multiple weekly schedules, each with its own time, weekdays and temperature. Use **Add schedule** to create one; each schedule can be edited, deleted, or temporarily disabled with its switch.
 
-## Install (HACS)
+## Install from the Marketplace
 
-1. HACS → ⋮ → **Custom repositories** → add `https://github.com/vculea/ha-mg4-urban-clima`, category **Integration**.
-2. Install **MG4 Urban Clima** and restart Home Assistant (minimum version 2026.11.0).
-3. **Settings → Devices & services → Add integration → MG4 Urban Clima.** Pick any entity of the car; the others are found automatically and shown for review. Correct anything that is wrong.
-4. Add the card to a dashboard: **Add card → MG4 Urban Clima**, then pick the *Session* sensor. The card is served by the integration; no extra resource is needed.
+The Marketplace is built into Home Assistant 2026.11 and newer. To add this repository:
+
+1. Go to **Settings → Marketplace** and select **Add from link**.
+2. Under **GitHub link**, enter `https://github.com/vculea/ha-mg4-urban-clima` and select **Add**. Connect GitHub if prompted; if asked for a type, choose **Integration**.
+3. Open **MG4 Urban Clima** in the Marketplace and select **Install**. The setup flow opens after installation. If you close it, go to **Settings → Devices & services → Add integration → MG4 Urban Clima**.
+4. Pick any entity of the car; the others are found automatically and shown for review. Correct anything that is wrong.
+5. Add the card to a dashboard: **Add card → MG4 Urban Clima**, then pick the *Session* sensor. The card is served by the integration; no extra resource is needed.
+
+See the [Home Assistant Marketplace documentation](https://www.home-assistant.io/integrations/marketplace/) for details.
 
 ## What you get
 

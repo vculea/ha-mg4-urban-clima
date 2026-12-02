@@ -1,9 +1,9 @@
 # MG4 Urban Clima
 
-A Home Assistant custom integration, with its own dashboard card, that starts the climate of an MG4 EV Urban on weekly schedules, through the entities of the MG SAIC integration. Personal project of one Home Assistant user, installed on their own instance from this repo through HACS.
+A Home Assistant custom integration, with its own dashboard card, that starts the climate of an MG4 EV Urban on weekly schedules, through the entities of the MG SAIC integration. Personal project of one Home Assistant user, installed on their own instance from this repo through the built-in Marketplace.
 
 ## Stack
-- Integration: Python, Home Assistant custom component (`custom_components/mg4_urban_clima/`). CI runs Python 3.13; minimum Home Assistant is 2026.11 (`hacs.json`).
+- Integration: Python, Home Assistant custom component (`custom_components/mg4_urban_clima/`). CI runs Python 3.13; minimum Home Assistant is 2026.11, which includes the Marketplace (`hacs.json` remains its repository metadata file).
 - Card: TypeScript + Lit 3, bundled with Rollup into one file.
 - Tests: `pytest` with `pytest-homeassistant-custom-component`; Node's built-in runner (`node --test`) for the card's pure logic.
 
@@ -19,7 +19,7 @@ Copied from `.github/workflows/test.yml`.
 | Test card logic | `cd card && npm test` |
 | Build card | `cd card && npm run build` |
 
-Before a change is done: `pytest`, then in `card/` typecheck, test and build. `npm run build` writes `custom_components/mg4_urban_clima/frontend/mg4-urban-clima-card.js`, which is committed; CI fails if it differs from the source, so rebuild and commit it with every card change. CI also runs `hassfest` and HACS validation, which cannot be run locally.
+Before a change is done: `pytest`, then in `card/` typecheck, test and build. `npm run build` writes `custom_components/mg4_urban_clima/frontend/mg4-urban-clima-card.js`, which is committed; CI fails if it differs from the source, so rebuild and commit it with every card change. CI also runs `hassfest` and Marketplace compatibility validation via `hacs/action` (the Marketplace still uses `hacs.json`), which cannot be run locally.
 
 The Home Assistant test plugin does not start on native Windows as is (it needs `fcntl`, `resource` and a socket the asyncio loop uses); run `pytest` on Linux/WSL/CI.
 
