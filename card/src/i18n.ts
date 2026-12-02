@@ -45,12 +45,13 @@ interface Strings {
   grid_power: string;
   range: string;
   editor_battery_soc: string;
-  editor_battery_energy: string;
   editor_battery_capacity: string;
   editor_battery_range: string;
   editor_charging_eta: string;
-  editor_charging_state: string;
+  editor_charging_target: string;
+  editor_charging_limit: string;
   editor_charging_status: string;
+  ready_now: string;
   editor_charging_power: string;
   editor_charger_switch: string;
   editor_current_limit: string;
@@ -108,12 +109,13 @@ const en: Strings = {
   grid_power: 'EM4 Retea Power',
   range: 'Range',
   editor_battery_soc: 'Battery percentage',
-  editor_battery_energy: 'Battery energy',
   editor_battery_capacity: 'Battery capacity',
   editor_battery_range: 'Estimated range',
-  editor_charging_eta: 'Charge completion estimate',
-  editor_charging_state: 'Charge readiness',
+  editor_charging_eta: 'Remaining charging time',
+  editor_charging_target: 'Target charge level',
+  editor_charging_limit: 'Charging current limit',
   editor_charging_status: 'Charging status',
+  ready_now: 'Ready now',
   editor_charging_power: 'Charging power',
   editor_charger_switch: 'EV Charger Charging switch',
   editor_current_limit: 'EV Charger Current limit',
@@ -171,12 +173,13 @@ const ro: Strings = {
   grid_power: 'EM4 Retea Power',
   range: 'Autonomie',
   editor_battery_soc: 'Procent baterie',
-  editor_battery_energy: 'Energie baterie',
   editor_battery_capacity: 'Capacitate baterie',
   editor_battery_range: 'Autonomie estimată',
-  editor_charging_eta: 'Estimare finalizare încărcare',
-  editor_charging_state: 'Pregătire încărcare',
+  editor_charging_eta: 'Timp rămas încărcare',
+  editor_charging_target: 'Nivel țintă încărcare',
+  editor_charging_limit: 'Limită curent încărcare',
   editor_charging_status: 'Stare încărcare',
+  ready_now: 'Gata acum',
   editor_charging_power: 'Putere de încărcare',
   editor_charger_switch: 'Comutator EV Charger Charging',
   editor_current_limit: 'Limită curent EV Charger',
