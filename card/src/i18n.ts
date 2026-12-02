@@ -33,6 +33,28 @@ interface Strings {
   enable_schedule: string;
   disable_schedule: string;
   schedule_disabled: string;
+  charging_title: string;
+  climate_title: string;
+  charging_empty: string;
+  battery: string;
+  charging: string;
+  status_label: string;
+  charging_status: string;
+  charger_charging: string;
+  current_limit: string;
+  grid_power: string;
+  range: string;
+  editor_battery_soc: string;
+  editor_battery_energy: string;
+  editor_battery_capacity: string;
+  editor_battery_range: string;
+  editor_charging_eta: string;
+  editor_charging_state: string;
+  editor_charging_status: string;
+  editor_charging_power: string;
+  editor_charger_switch: string;
+  editor_current_limit: string;
+  editor_grid_power: string;
 }
 
 const en: Strings = {
@@ -74,6 +96,28 @@ const en: Strings = {
   enable_schedule: 'Enable schedule',
   disable_schedule: 'Disable schedule',
   schedule_disabled: 'Disabled',
+  charging_title: 'Charging',
+  climate_title: 'Climate',
+  charging_empty: 'Choose the charging entities in the card settings.',
+  battery: 'Battery',
+  charging: 'Charging',
+  status_label: 'Status',
+  charging_status: 'Charging status',
+  charger_charging: 'EV Charger Charging',
+  current_limit: 'EV Charger Current limit',
+  grid_power: 'EM4 Retea Power',
+  range: 'Range',
+  editor_battery_soc: 'Battery percentage',
+  editor_battery_energy: 'Battery energy',
+  editor_battery_capacity: 'Battery capacity',
+  editor_battery_range: 'Estimated range',
+  editor_charging_eta: 'Charge completion estimate',
+  editor_charging_state: 'Charge readiness',
+  editor_charging_status: 'Charging status',
+  editor_charging_power: 'Charging power',
+  editor_charger_switch: 'EV Charger Charging switch',
+  editor_current_limit: 'EV Charger Current limit',
+  editor_grid_power: 'EM4 Retea Power',
 };
 
 const ro: Strings = {
@@ -115,6 +159,28 @@ const ro: Strings = {
   enable_schedule: 'Activează programarea',
   disable_schedule: 'Dezactivează programarea',
   schedule_disabled: 'Dezactivată',
+  charging_title: 'Încărcare',
+  climate_title: 'Climatizare',
+  charging_empty: 'Alege entitățile de încărcare din setările cardului.',
+  battery: 'Baterie',
+  charging: 'Încărcare',
+  status_label: 'Stare',
+  charging_status: 'Stare încărcare',
+  charger_charging: 'EV Charger Charging',
+  current_limit: 'Limită curent EV Charger',
+  grid_power: 'EM4 Retea Power',
+  range: 'Autonomie',
+  editor_battery_soc: 'Procent baterie',
+  editor_battery_energy: 'Energie baterie',
+  editor_battery_capacity: 'Capacitate baterie',
+  editor_battery_range: 'Autonomie estimată',
+  editor_charging_eta: 'Estimare finalizare încărcare',
+  editor_charging_state: 'Pregătire încărcare',
+  editor_charging_status: 'Stare încărcare',
+  editor_charging_power: 'Putere de încărcare',
+  editor_charger_switch: 'Comutator EV Charger Charging',
+  editor_current_limit: 'Limită curent EV Charger',
+  editor_grid_power: 'EM4 Retea Power',
 };
 
 const LANGUAGES: Record<string, Strings> = { en, ro };

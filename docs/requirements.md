@@ -24,6 +24,7 @@ Ce a cerut proprietarul pentru MG4 Urban Clima. Detaliile și limitările sunt �
 - Cardul afișează atât temperatura interioară folosită de sesiune, cât și temperatura exterioară raportată de mașină.
 - Cardul afișează temperaturile interioară și exterioară pe același rând, deasupra stării programării.
 - Cardul folosește pictograme distincte pentru temperatura din interiorul mașinii și cea din exterior.
+- Cardul grupează valorile încărcării într-o secțiune colapsabilă „Încărcare”, iar programările și informațiile climatizării într-o secțiune colapsabilă „Climatizare”; entitățile încărcătorului se aleg din setările cardului.
 - Cardul permite adăugarea cu „+”, editarea și ștergerea mai multor programări săptămânale, fiecare cu zile, oră și temperatură proprii.
 - Programarea unică, butonul ei de salvare și afișarea ultimului rezultat sunt eliminate.
 - Acțiunile de adăugare, editare și ștergere a programărilor sunt butoane compacte cu pictograme.

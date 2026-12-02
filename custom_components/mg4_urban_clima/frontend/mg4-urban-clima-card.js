@@ -1,23 +1,94 @@
-const e=globalThis,t=e.ShadowRoot&&(void 0===e.ShadyCSS||e.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,s=Symbol(),i=new WeakMap;let r=class{constructor(e,t,i){if(this._$cssResult$=!0,i!==s)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=e,this.t=t}get styleSheet(){let e=this.o;const s=this.t;if(t&&void 0===e){const t=void 0!==s&&1===s.length;t&&(e=i.get(s)),void 0===e&&((this.o=e=new CSSStyleSheet).replaceSync(this.cssText),t&&i.set(s,e))}return e}toString(){return this.cssText}};const n=t?e=>e:e=>e instanceof CSSStyleSheet?(e=>{let t="";for(const s of e.cssRules)t+=s.cssText;return(e=>new r("string"==typeof e?e:e+"",void 0,s))(t)})(e):e,{is:a,defineProperty:o,getOwnPropertyDescriptor:l,getOwnPropertyNames:d,getOwnPropertySymbols:c,getPrototypeOf:h}=Object,u=globalThis,p=u.trustedTypes,_=p?p.emptyScript:"",m=u.reactiveElementPolyfillSupport,y=(e,t)=>e,g={toAttribute(e,t){switch(t){case Boolean:e=e?_:null;break;case Object:case Array:e=null==e?e:JSON.stringify(e)}return e},fromAttribute(e,t){let s=e;switch(t){case Boolean:s=null!==e;break;case Number:s=null===e?null:Number(e);break;case Object:case Array:try{s=JSON.parse(e)}catch(e){s=null}}return s}},$=(e,t)=>!a(e,t),f={attribute:!0,type:String,converter:g,reflect:!1,useDefault:!1,hasChanged:$};Symbol.metadata??=Symbol("metadata"),u.litPropertyMetadata??=new WeakMap;let b=class extends HTMLElement{static addInitializer(e){this._$Ei(),(this.l??=[]).push(e)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(e,t=f){if(t.state&&(t.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(e)&&((t=Object.create(t)).wrapped=!0),this.elementProperties.set(e,t),!t.noAccessor){const s=Symbol(),i=this.getPropertyDescriptor(e,s,t);void 0!==i&&o(this.prototype,e,i)}}static getPropertyDescriptor(e,t,s){const{get:i,set:r}=l(this.prototype,e)??{get(){return this[t]},set(e){this[t]=e}};return{get:i,set(t){const n=i?.call(this);r?.call(this,t),this.requestUpdate(e,n,s)},configurable:!0,enumerable:!0}}static getPropertyOptions(e){return this.elementProperties.get(e)??f}static _$Ei(){if(this.hasOwnProperty(y("elementProperties")))return;const e=h(this);e.finalize(),void 0!==e.l&&(this.l=[...e.l]),this.elementProperties=new Map(e.elementProperties)}static finalize(){if(this.hasOwnProperty(y("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(y("properties"))){const e=this.properties,t=[...d(e),...c(e)];for(const s of t)this.createProperty(s,e[s])}const e=this[Symbol.metadata];if(null!==e){const t=litPropertyMetadata.get(e);if(void 0!==t)for(const[e,s]of t)this.elementProperties.set(e,s)}this._$Eh=new Map;for(const[e,t]of this.elementProperties){const s=this._$Eu(e,t);void 0!==s&&this._$Eh.set(s,e)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(e){const t=[];if(Array.isArray(e)){const s=new Set(e.flat(1/0).reverse());for(const e of s)t.unshift(n(e))}else void 0!==e&&t.push(n(e));return t}static _$Eu(e,t){const s=t.attribute;return!1===s?void 0:"string"==typeof s?s:"string"==typeof e?e.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(e=>this.enableUpdating=e),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(e=>e(this))}addController(e){(this._$EO??=new Set).add(e),void 0!==this.renderRoot&&this.isConnected&&e.hostConnected?.()}removeController(e){this._$EO?.delete(e)}_$E_(){const e=new Map,t=this.constructor.elementProperties;for(const s of t.keys())this.hasOwnProperty(s)&&(e.set(s,this[s]),delete this[s]);e.size>0&&(this._$Ep=e)}createRenderRoot(){const s=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return((s,i)=>{if(t)s.adoptedStyleSheets=i.map(e=>e instanceof CSSStyleSheet?e:e.styleSheet);else for(const t of i){const i=document.createElement("style"),r=e.litNonce;void 0!==r&&i.setAttribute("nonce",r),i.textContent=t.cssText,s.appendChild(i)}})(s,this.constructor.elementStyles),s}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(e=>e.hostConnected?.())}enableUpdating(e){}disconnectedCallback(){this._$EO?.forEach(e=>e.hostDisconnected?.())}attributeChangedCallback(e,t,s){this._$AK(e,s)}_$ET(e,t){const s=this.constructor.elementProperties.get(e),i=this.constructor._$Eu(e,s);if(void 0!==i&&!0===s.reflect){const r=(void 0!==s.converter?.toAttribute?s.converter:g).toAttribute(t,s.type);this._$Em=e,null==r?this.removeAttribute(i):this.setAttribute(i,r),this._$Em=null}}_$AK(e,t){const s=this.constructor,i=s._$Eh.get(e);if(void 0!==i&&this._$Em!==i){const e=s.getPropertyOptions(i),r="function"==typeof e.converter?{fromAttribute:e.converter}:void 0!==e.converter?.fromAttribute?e.converter:g;this._$Em=i;const n=r.fromAttribute(t,e.type);this[i]=n??this._$Ej?.get(i)??n,this._$Em=null}}requestUpdate(e,t,s,i=!1,r){if(void 0!==e){const n=this.constructor;if(!1===i&&(r=this[e]),s??=n.getPropertyOptions(e),!((s.hasChanged??$)(r,t)||s.useDefault&&s.reflect&&r===this._$Ej?.get(e)&&!this.hasAttribute(n._$Eu(e,s))))return;this.C(e,t,s)}!1===this.isUpdatePending&&(this._$ES=this._$EP())}C(e,t,{useDefault:s,reflect:i,wrapped:r},n){s&&!(this._$Ej??=new Map).has(e)&&(this._$Ej.set(e,n??t??this[e]),!0!==r||void 0!==n)||(this._$AL.has(e)||(this.hasUpdated||s||(t=void 0),this._$AL.set(e,t)),!0===i&&this._$Em!==e&&(this._$Eq??=new Set).add(e))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(e){Promise.reject(e)}const e=this.scheduleUpdate();return null!=e&&await e,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(const[e,t]of this._$Ep)this[e]=t;this._$Ep=void 0}const e=this.constructor.elementProperties;if(e.size>0)for(const[t,s]of e){const{wrapped:e}=s,i=this[t];!0!==e||this._$AL.has(t)||void 0===i||this.C(t,void 0,s,i)}}let e=!1;const t=this._$AL;try{e=this.shouldUpdate(t),e?(this.willUpdate(t),this._$EO?.forEach(e=>e.hostUpdate?.()),this.update(t)):this._$EM()}catch(t){throw e=!1,this._$EM(),t}e&&this._$AE(t)}willUpdate(e){}_$AE(e){this._$EO?.forEach(e=>e.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(e)),this.updated(e)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(e){return!0}update(e){this._$Eq&&=this._$Eq.forEach(e=>this._$ET(e,this[e])),this._$EM()}updated(e){}firstUpdated(e){}};b.elementStyles=[],b.shadowRootOptions={mode:"open"},b[y("elementProperties")]=new Map,b[y("finalized")]=new Map,m?.({ReactiveElement:b}),(u.reactiveElementVersions??=[]).push("2.1.2");const v=globalThis,x=e=>e,w=v.trustedTypes,A=w?w.createPolicy("lit-html",{createHTML:e=>e}):void 0,k="$lit$",E=`lit$${Math.random().toFixed(9).slice(2)}$`,S="?"+E,C=`<${S}>`,P=document,T=()=>P.createComment(""),z=e=>null===e||"object"!=typeof e&&"function"!=typeof e,U=Array.isArray,M="[ \t\n\f\r]",O=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,D=/-->/g,H=/>/g,N=RegExp(`>|${M}(?:([^\\s"'>=/]+)(${M}*=${M}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`,"g"),R=/'/g,W=/"/g,j=/^(?:script|style|textarea|title)$/i,L=(e=>(t,...s)=>({_$litType$:e,strings:t,values:s}))(1),I=Symbol.for("lit-noChange"),B=Symbol.for("lit-nothing"),V=new WeakMap,q=P.createTreeWalker(P,129);function G(e,t){if(!U(e)||!e.hasOwnProperty("raw"))throw Error("invalid template strings array");return void 0!==A?A.createHTML(t):t}const F=(e,t)=>{const s=e.length-1,i=[];let r,n=2===t?"<svg>":3===t?"<math>":"",a=O;for(let t=0;t<s;t++){const s=e[t];let o,l,d=-1,c=0;for(;c<s.length&&(a.lastIndex=c,l=a.exec(s),null!==l);)c=a.lastIndex,a===O?"!--"===l[1]?a=D:void 0!==l[1]?a=H:void 0!==l[2]?(j.test(l[2])&&(r=RegExp("</"+l[2],"g")),a=N):void 0!==l[3]&&(a=N):a===N?">"===l[0]?(a=r??O,d=-1):void 0===l[1]?d=-2:(d=a.lastIndex-l[2].length,o=l[1],a=void 0===l[3]?N:'"'===l[3]?W:R):a===W||a===R?a=N:a===D||a===H?a=O:(a=N,r=void 0);const h=a===N&&e[t+1].startsWith("/>")?" ":"";n+=a===O?s+C:d>=0?(i.push(o),s.slice(0,d)+k+s.slice(d)+E+h):s+E+(-2===d?t:h)}return[G(e,n+(e[s]||"<?>")+(2===t?"</svg>":3===t?"</math>":"")),i]};class J{constructor({strings:e,_$litType$:t},s){let i;this.parts=[];let r=0,n=0;const a=e.length-1,o=this.parts,[l,d]=F(e,t);if(this.el=J.createElement(l,s),q.currentNode=this.el.content,2===t||3===t){const e=this.el.content.firstChild;e.replaceWith(...e.childNodes)}for(;null!==(i=q.nextNode())&&o.length<a;){if(1===i.nodeType){if(i.hasAttributes())for(const e of i.getAttributeNames())if(e.endsWith(k)){const t=d[n++],s=i.getAttribute(e).split(E),a=/([.?@])?(.*)/.exec(t);o.push({type:1,index:r,name:a[2],strings:s,ctor:"."===a[1]?Y:"?"===a[1]?ee:"@"===a[1]?te:X}),i.removeAttribute(e)}else e.startsWith(E)&&(o.push({type:6,index:r}),i.removeAttribute(e));if(j.test(i.tagName)){const e=i.textContent.split(E),t=e.length-1;if(t>0){i.textContent=w?w.emptyScript:"";for(let s=0;s<t;s++)i.append(e[s],T()),q.nextNode(),o.push({type:2,index:++r});i.append(e[t],T())}}}else if(8===i.nodeType)if(i.data===S)o.push({type:2,index:r});else{let e=-1;for(;-1!==(e=i.data.indexOf(E,e+1));)o.push({type:7,index:r}),e+=E.length-1}r++}}static createElement(e,t){const s=P.createElement("template");return s.innerHTML=e,s}}function Z(e,t,s=e,i){if(t===I)return t;let r=void 0!==i?s._$Co?.[i]:s._$Cl;const n=z(t)?void 0:t._$litDirective$;return r?.constructor!==n&&(r?._$AO?.(!1),void 0===n?r=void 0:(r=new n(e),r._$AT(e,s,i)),void 0!==i?(s._$Co??=[])[i]=r:s._$Cl=r),void 0!==r&&(t=Z(e,r._$AS(e,t.values),r,i)),t}class K{constructor(e,t){this._$AV=[],this._$AN=void 0,this._$AD=e,this._$AM=t}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(e){const{el:{content:t},parts:s}=this._$AD,i=(e?.creationScope??P).importNode(t,!0);q.currentNode=i;let r=q.nextNode(),n=0,a=0,o=s[0];for(;void 0!==o;){if(n===o.index){let t;2===o.type?t=new Q(r,r.nextSibling,this,e):1===o.type?t=new o.ctor(r,o.name,o.strings,this,e):6===o.type&&(t=new se(r,this,e)),this._$AV.push(t),o=s[++a]}n!==o?.index&&(r=q.nextNode(),n++)}return q.currentNode=P,i}p(e){let t=0;for(const s of this._$AV)void 0!==s&&(void 0!==s.strings?(s._$AI(e,s,t),t+=s.strings.length-2):s._$AI(e[t])),t++}}class Q{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(e,t,s,i){this.type=2,this._$AH=B,this._$AN=void 0,this._$AA=e,this._$AB=t,this._$AM=s,this.options=i,this._$Cv=i?.isConnected??!0}get parentNode(){let e=this._$AA.parentNode;const t=this._$AM;return void 0!==t&&11===e?.nodeType&&(e=t.parentNode),e}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(e,t=this){e=Z(this,e,t),z(e)?e===B||null==e||""===e?(this._$AH!==B&&this._$AR(),this._$AH=B):e!==this._$AH&&e!==I&&this._(e):void 0!==e._$litType$?this.$(e):void 0!==e.nodeType?this.T(e):(e=>U(e)||"function"==typeof e?.[Symbol.iterator])(e)?this.k(e):this._(e)}O(e){return this._$AA.parentNode.insertBefore(e,this._$AB)}T(e){this._$AH!==e&&(this._$AR(),this._$AH=this.O(e))}_(e){this._$AH!==B&&z(this._$AH)?this._$AA.nextSibling.data=e:this.T(P.createTextNode(e)),this._$AH=e}$(e){const{values:t,_$litType$:s}=e,i="number"==typeof s?this._$AC(e):(void 0===s.el&&(s.el=J.createElement(G(s.h,s.h[0]),this.options)),s);if(this._$AH?._$AD===i)this._$AH.p(t);else{const e=new K(i,this),s=e.u(this.options);e.p(t),this.T(s),this._$AH=e}}_$AC(e){let t=V.get(e.strings);return void 0===t&&V.set(e.strings,t=new J(e)),t}k(e){U(this._$AH)||(this._$AH=[],this._$AR());const t=this._$AH;let s,i=0;for(const r of e)i===t.length?t.push(s=new Q(this.O(T()),this.O(T()),this,this.options)):s=t[i],s._$AI(r),i++;i<t.length&&(this._$AR(s&&s._$AB.nextSibling,i),t.length=i)}_$AR(e=this._$AA.nextSibling,t){for(this._$AP?.(!1,!0,t);e!==this._$AB;){const t=x(e).nextSibling;x(e).remove(),e=t}}setConnected(e){void 0===this._$AM&&(this._$Cv=e,this._$AP?.(e))}}class X{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(e,t,s,i,r){this.type=1,this._$AH=B,this._$AN=void 0,this.element=e,this.name=t,this._$AM=i,this.options=r,s.length>2||""!==s[0]||""!==s[1]?(this._$AH=Array(s.length-1).fill(new String),this.strings=s):this._$AH=B}_$AI(e,t=this,s,i){const r=this.strings;let n=!1;if(void 0===r)e=Z(this,e,t,0),n=!z(e)||e!==this._$AH&&e!==I,n&&(this._$AH=e);else{const i=e;let a,o;for(e=r[0],a=0;a<r.length-1;a++)o=Z(this,i[s+a],t,a),o===I&&(o=this._$AH[a]),n||=!z(o)||o!==this._$AH[a],o===B?e=B:e!==B&&(e+=(o??"")+r[a+1]),this._$AH[a]=o}n&&!i&&this.j(e)}j(e){e===B?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,e??"")}}class Y extends X{constructor(){super(...arguments),this.type=3}j(e){this.element[this.name]=e===B?void 0:e}}class ee extends X{constructor(){super(...arguments),this.type=4}j(e){this.element.toggleAttribute(this.name,!!e&&e!==B)}}class te extends X{constructor(e,t,s,i,r){super(e,t,s,i,r),this.type=5}_$AI(e,t=this){if((e=Z(this,e,t,0)??B)===I)return;const s=this._$AH,i=e===B&&s!==B||e.capture!==s.capture||e.once!==s.once||e.passive!==s.passive,r=e!==B&&(s===B||i);i&&this.element.removeEventListener(this.name,this,s),r&&this.element.addEventListener(this.name,this,e),this._$AH=e}handleEvent(e){"function"==typeof this._$AH?this._$AH.call(this.options?.host??this.element,e):this._$AH.handleEvent(e)}}class se{constructor(e,t,s){this.element=e,this.type=6,this._$AN=void 0,this._$AM=t,this.options=s}get _$AU(){return this._$AM._$AU}_$AI(e){Z(this,e)}}const ie=v.litHtmlPolyfillSupport;ie?.(J,Q),(v.litHtmlVersions??=[]).push("3.3.3");const re=globalThis;let ne=class extends b{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){const e=super.createRenderRoot();return this.renderOptions.renderBefore??=e.firstChild,e}update(e){const t=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(e),this._$Do=((e,t,s)=>{const i=s?.renderBefore??t;let r=i._$litPart$;if(void 0===r){const e=s?.renderBefore??null;i._$litPart$=r=new Q(t.insertBefore(T(),e),e,void 0,s??{})}return r._$AI(e),r})(t,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return I}};ne._$litElement$=!0,ne.finalized=!0,re.litElementHydrateSupport?.({LitElement:ne});const ae=re.litElementPolyfillSupport;ae?.({LitElement:ne}),(re.litElementVersions??=[]).push("4.2.2");const oe=1,le=3,de=4;class ce{constructor(e){}get _$AU(){return this._$AM._$AU}_$AT(e,t,s){this._$Ct=e,this._$AM=t,this._$Ci=s}_$AS(e,t){return this.update(e,t)}update(e,t){return this.render(...t)}}const he={},ue=(e=>(...t)=>({_$litDirective$:e,values:t}))(class extends ce{constructor(e){if(super(e),e.type!==le&&e.type!==oe&&e.type!==de)throw Error("The `live` directive is not allowed on child or event bindings");if(!(e=>void 0===e.strings)(e))throw Error("`live` bindings can only contain a single expression")}render(e){return e}update(e,[t]){if(t===I||t===B)return t;const s=e.element,i=e.name;if(e.type===le){if(t===s[i])return I}else if(e.type===de){if(!!t===s.hasAttribute(i))return I}else if(e.type===oe&&s.getAttribute(i)===t+"")return I;return((e,t=he)=>{e._$AH=t})(e),t}}),pe={card_name:"MG4 Urban Clima",card_description:"Schedule climate runs for the MG4.",temperature:"Temperature",cancel:"Cancel",state:{idle:"Idle",refreshing:"Refreshing car data",running:"Climate running"},interior:"Inside",exterior:"Outside",starts:"Starts used",until:"Ends by",temperature_range:"Allowed: {min}–{max} °C, step {step} °C.",problem_temperature:"Enter a temperature from {min} to {max} °C, in steps of {step} °C.",no_entity:"Pick the Session sensor of this integration.",not_found:"Entity not found: {entity}",editor_entity:"Session sensor",editor_title:"Title",weekly_title:"Weekly schedules",weekly_empty:"No weekly schedules yet.",add_schedule:"Add schedule",edit_schedule:"Edit",delete_schedule:"Delete",days:"Days",weekdays:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],schedule_time:"Time",save_schedule:"Save schedule",problem_days:"Select at least one day.",problem_time:"Choose a time.",pending_target:"Next cycle: {temperature} °C",timezone:"Times use Home Assistant time zone: {timezone}",weekly_ready:"Weekly schedules active",weekly_paused:"Weekly schedules disabled",schedule_switch:"Weekly schedule",enable_schedule:"Enable schedule",disable_schedule:"Disable schedule",schedule_disabled:"Disabled"},_e={en:pe,ro:{card_name:"MG4 Urban Clima",card_description:"Programează porniri ale climatizării MG4.",temperature:"Temperatură",cancel:"Anulează",state:{idle:"Inactiv",refreshing:"Se actualizează datele mașinii",running:"Climatizare pornită"},interior:"În interior",exterior:"În exterior",starts:"Porniri folosite",until:"Se încheie până la",temperature_range:"Permis: {min}–{max} °C, pas {step} °C.",problem_temperature:"Introdu o temperatură între {min} și {max} °C, în pași de {step} °C.",no_entity:"Alege senzorul Sesiune al acestei integrări.",not_found:"Entitate negăsită: {entity}",editor_entity:"Senzor sesiune",editor_title:"Titlu",weekly_title:"Programări săptămânale",weekly_empty:"Nu există programări săptămânale.",add_schedule:"Adaugă programare",edit_schedule:"Editează",delete_schedule:"Șterge",days:"Zile",weekdays:["Lun","Mar","Mie","Joi","Vin","Sâm","Dum"],schedule_time:"Ora",save_schedule:"Salvează programarea",problem_days:"Selectează cel puțin o zi.",problem_time:"Alege ora.",pending_target:"Ciclul următor: {temperature} °C",timezone:"Orele folosesc fusul orar Home Assistant: {timezone}",weekly_ready:"Programări săptămânale active",weekly_paused:"Programări săptămânale dezactivate",schedule_switch:"Programare săptămânală",enable_schedule:"Activează programarea",disable_schedule:"Dezactivează programarea",schedule_disabled:"Dezactivată"}};function me(e){return _e[(e||"en").split("-")[0]]??pe}function ye(e,t){return e.replace(/\{(\w+)\}/g,(e,s)=>String(t[s]??""))}const ge="mg4_urban_clima",$e="mg4-urban-clima-card";class fe extends ne{constructor(){super(...arguments),this._config={},this._error="",this._busy=!1,this._weeklyEditing=null,this._weeklyTime="",this._weeklyTemperature="21",this._weeklyDays=[]}static getConfigElement(){return document.createElement(`${$e}-editor`)}static getStubConfig(e){return{entity:Object.keys(e.states).find(t=>t.startsWith("sensor.")&&"weekly_schedules"in(e.states[t].attributes??{})&&"max_starts"in e.states[t].attributes)??""}}setConfig(e){this._config={...e}}getCardSize(){return 4}get _t(){return me(this.hass?.locale?.language??this.hass?.language)}render(){const e=this._t,t=this._config.entity;if(!t)return this._message(e.no_entity);const s=this.hass?.states[t];if(!s)return this._message(ye(e.not_found,{entity:t}));const i=s.attributes,r=i.min_temperature??17,n=i.max_temperature??33,a=i.temperature_step??1,o=Array.isArray(i.weekly_schedules)?i.weekly_schedules:[],l=o.some(e=>!1!==e.enabled),d=s.state,c=null!==i.interior_temperature&&void 0!==i.interior_temperature,h=null!==i.exterior_temperature&&void 0!==i.exterior_temperature,u=this.hass?.locale?.language??this.hass?.language;return L`<ha-card .header=${this._config.title??e.card_name}>
+const e=globalThis,t=e.ShadowRoot&&(void 0===e.ShadyCSS||e.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,i=Symbol(),r=new WeakMap;let s=class{constructor(e,t,r){if(this._$cssResult$=!0,r!==i)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=e,this.t=t}get styleSheet(){let e=this.o;const i=this.t;if(t&&void 0===e){const t=void 0!==i&&1===i.length;t&&(e=r.get(i)),void 0===e&&((this.o=e=new CSSStyleSheet).replaceSync(this.cssText),t&&r.set(i,e))}return e}toString(){return this.cssText}};const a=t?e=>e:e=>e instanceof CSSStyleSheet?(e=>{let t="";for(const i of e.cssRules)t+=i.cssText;return(e=>new s("string"==typeof e?e:e+"",void 0,i))(t)})(e):e,{is:n,defineProperty:o,getOwnPropertyDescriptor:l,getOwnPropertyNames:c,getOwnPropertySymbols:d,getPrototypeOf:h}=Object,p=globalThis,u=p.trustedTypes,g=u?u.emptyScript:"",_=p.reactiveElementPolyfillSupport,m=(e,t)=>e,y={toAttribute(e,t){switch(t){case Boolean:e=e?g:null;break;case Object:case Array:e=null==e?e:JSON.stringify(e)}return e},fromAttribute(e,t){let i=e;switch(t){case Boolean:i=null!==e;break;case Number:i=null===e?null:Number(e);break;case Object:case Array:try{i=JSON.parse(e)}catch(e){i=null}}return i}},f=(e,t)=>!n(e,t),$={attribute:!0,type:String,converter:y,reflect:!1,useDefault:!1,hasChanged:f};Symbol.metadata??=Symbol("metadata"),p.litPropertyMetadata??=new WeakMap;let b=class extends HTMLElement{static addInitializer(e){this._$Ei(),(this.l??=[]).push(e)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(e,t=$){if(t.state&&(t.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(e)&&((t=Object.create(t)).wrapped=!0),this.elementProperties.set(e,t),!t.noAccessor){const i=Symbol(),r=this.getPropertyDescriptor(e,i,t);void 0!==r&&o(this.prototype,e,r)}}static getPropertyDescriptor(e,t,i){const{get:r,set:s}=l(this.prototype,e)??{get(){return this[t]},set(e){this[t]=e}};return{get:r,set(t){const a=r?.call(this);s?.call(this,t),this.requestUpdate(e,a,i)},configurable:!0,enumerable:!0}}static getPropertyOptions(e){return this.elementProperties.get(e)??$}static _$Ei(){if(this.hasOwnProperty(m("elementProperties")))return;const e=h(this);e.finalize(),void 0!==e.l&&(this.l=[...e.l]),this.elementProperties=new Map(e.elementProperties)}static finalize(){if(this.hasOwnProperty(m("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(m("properties"))){const e=this.properties,t=[...c(e),...d(e)];for(const i of t)this.createProperty(i,e[i])}const e=this[Symbol.metadata];if(null!==e){const t=litPropertyMetadata.get(e);if(void 0!==t)for(const[e,i]of t)this.elementProperties.set(e,i)}this._$Eh=new Map;for(const[e,t]of this.elementProperties){const i=this._$Eu(e,t);void 0!==i&&this._$Eh.set(i,e)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(e){const t=[];if(Array.isArray(e)){const i=new Set(e.flat(1/0).reverse());for(const e of i)t.unshift(a(e))}else void 0!==e&&t.push(a(e));return t}static _$Eu(e,t){const i=t.attribute;return!1===i?void 0:"string"==typeof i?i:"string"==typeof e?e.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(e=>this.enableUpdating=e),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(e=>e(this))}addController(e){(this._$EO??=new Set).add(e),void 0!==this.renderRoot&&this.isConnected&&e.hostConnected?.()}removeController(e){this._$EO?.delete(e)}_$E_(){const e=new Map,t=this.constructor.elementProperties;for(const i of t.keys())this.hasOwnProperty(i)&&(e.set(i,this[i]),delete this[i]);e.size>0&&(this._$Ep=e)}createRenderRoot(){const i=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return((i,r)=>{if(t)i.adoptedStyleSheets=r.map(e=>e instanceof CSSStyleSheet?e:e.styleSheet);else for(const t of r){const r=document.createElement("style"),s=e.litNonce;void 0!==s&&r.setAttribute("nonce",s),r.textContent=t.cssText,i.appendChild(r)}})(i,this.constructor.elementStyles),i}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(e=>e.hostConnected?.())}enableUpdating(e){}disconnectedCallback(){this._$EO?.forEach(e=>e.hostDisconnected?.())}attributeChangedCallback(e,t,i){this._$AK(e,i)}_$ET(e,t){const i=this.constructor.elementProperties.get(e),r=this.constructor._$Eu(e,i);if(void 0!==r&&!0===i.reflect){const s=(void 0!==i.converter?.toAttribute?i.converter:y).toAttribute(t,i.type);this._$Em=e,null==s?this.removeAttribute(r):this.setAttribute(r,s),this._$Em=null}}_$AK(e,t){const i=this.constructor,r=i._$Eh.get(e);if(void 0!==r&&this._$Em!==r){const e=i.getPropertyOptions(r),s="function"==typeof e.converter?{fromAttribute:e.converter}:void 0!==e.converter?.fromAttribute?e.converter:y;this._$Em=r;const a=s.fromAttribute(t,e.type);this[r]=a??this._$Ej?.get(r)??a,this._$Em=null}}requestUpdate(e,t,i,r=!1,s){if(void 0!==e){const a=this.constructor;if(!1===r&&(s=this[e]),i??=a.getPropertyOptions(e),!((i.hasChanged??f)(s,t)||i.useDefault&&i.reflect&&s===this._$Ej?.get(e)&&!this.hasAttribute(a._$Eu(e,i))))return;this.C(e,t,i)}!1===this.isUpdatePending&&(this._$ES=this._$EP())}C(e,t,{useDefault:i,reflect:r,wrapped:s},a){i&&!(this._$Ej??=new Map).has(e)&&(this._$Ej.set(e,a??t??this[e]),!0!==s||void 0!==a)||(this._$AL.has(e)||(this.hasUpdated||i||(t=void 0),this._$AL.set(e,t)),!0===r&&this._$Em!==e&&(this._$Eq??=new Set).add(e))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(e){Promise.reject(e)}const e=this.scheduleUpdate();return null!=e&&await e,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(const[e,t]of this._$Ep)this[e]=t;this._$Ep=void 0}const e=this.constructor.elementProperties;if(e.size>0)for(const[t,i]of e){const{wrapped:e}=i,r=this[t];!0!==e||this._$AL.has(t)||void 0===r||this.C(t,void 0,i,r)}}let e=!1;const t=this._$AL;try{e=this.shouldUpdate(t),e?(this.willUpdate(t),this._$EO?.forEach(e=>e.hostUpdate?.()),this.update(t)):this._$EM()}catch(t){throw e=!1,this._$EM(),t}e&&this._$AE(t)}willUpdate(e){}_$AE(e){this._$EO?.forEach(e=>e.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(e)),this.updated(e)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(e){return!0}update(e){this._$Eq&&=this._$Eq.forEach(e=>this._$ET(e,this[e])),this._$EM()}updated(e){}firstUpdated(e){}};b.elementStyles=[],b.shadowRootOptions={mode:"open"},b[m("elementProperties")]=new Map,b[m("finalized")]=new Map,_?.({ReactiveElement:b}),(p.reactiveElementVersions??=[]).push("2.1.2");const v=globalThis,w=e=>e,x=v.trustedTypes,A=x?x.createPolicy("lit-html",{createHTML:e=>e}):void 0,k="$lit$",E=`lit$${Math.random().toFixed(9).slice(2)}$`,C="?"+E,S=`<${C}>`,P=document,T=()=>P.createComment(""),z=e=>null===e||"object"!=typeof e&&"function"!=typeof e,M=Array.isArray,N="[ \t\n\f\r]",U=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,O=/-->/g,D=/>/g,H=RegExp(`>|${N}(?:([^\\s"'>=/]+)(${N}*=${N}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`,"g"),R=/'/g,W=/"/g,L=/^(?:script|style|textarea|title)$/i,j=(e=>(t,...i)=>({_$litType$:e,strings:t,values:i}))(1),B=Symbol.for("lit-noChange"),I=Symbol.for("lit-nothing"),V=new WeakMap,F=P.createTreeWalker(P,129);function q(e,t){if(!M(e)||!e.hasOwnProperty("raw"))throw Error("invalid template strings array");return void 0!==A?A.createHTML(t):t}const G=(e,t)=>{const i=e.length-1,r=[];let s,a=2===t?"<svg>":3===t?"<math>":"",n=U;for(let t=0;t<i;t++){const i=e[t];let o,l,c=-1,d=0;for(;d<i.length&&(n.lastIndex=d,l=n.exec(i),null!==l);)d=n.lastIndex,n===U?"!--"===l[1]?n=O:void 0!==l[1]?n=D:void 0!==l[2]?(L.test(l[2])&&(s=RegExp("</"+l[2],"g")),n=H):void 0!==l[3]&&(n=H):n===H?">"===l[0]?(n=s??U,c=-1):void 0===l[1]?c=-2:(c=n.lastIndex-l[2].length,o=l[1],n=void 0===l[3]?H:'"'===l[3]?W:R):n===W||n===R?n=H:n===O||n===D?n=U:(n=H,s=void 0);const h=n===H&&e[t+1].startsWith("/>")?" ":"";a+=n===U?i+S:c>=0?(r.push(o),i.slice(0,c)+k+i.slice(c)+E+h):i+E+(-2===c?t:h)}return[q(e,a+(e[i]||"<?>")+(2===t?"</svg>":3===t?"</math>":"")),r]};class J{constructor({strings:e,_$litType$:t},i){let r;this.parts=[];let s=0,a=0;const n=e.length-1,o=this.parts,[l,c]=G(e,t);if(this.el=J.createElement(l,i),F.currentNode=this.el.content,2===t||3===t){const e=this.el.content.firstChild;e.replaceWith(...e.childNodes)}for(;null!==(r=F.nextNode())&&o.length<n;){if(1===r.nodeType){if(r.hasAttributes())for(const e of r.getAttributeNames())if(e.endsWith(k)){const t=c[a++],i=r.getAttribute(e).split(E),n=/([.?@])?(.*)/.exec(t);o.push({type:1,index:s,name:n[2],strings:i,ctor:"."===n[1]?Y:"?"===n[1]?ee:"@"===n[1]?te:X}),r.removeAttribute(e)}else e.startsWith(E)&&(o.push({type:6,index:s}),r.removeAttribute(e));if(L.test(r.tagName)){const e=r.textContent.split(E),t=e.length-1;if(t>0){r.textContent=x?x.emptyScript:"";for(let i=0;i<t;i++)r.append(e[i],T()),F.nextNode(),o.push({type:2,index:++s});r.append(e[t],T())}}}else if(8===r.nodeType)if(r.data===C)o.push({type:2,index:s});else{let e=-1;for(;-1!==(e=r.data.indexOf(E,e+1));)o.push({type:7,index:s}),e+=E.length-1}s++}}static createElement(e,t){const i=P.createElement("template");return i.innerHTML=e,i}}function Z(e,t,i=e,r){if(t===B)return t;let s=void 0!==r?i._$Co?.[r]:i._$Cl;const a=z(t)?void 0:t._$litDirective$;return s?.constructor!==a&&(s?._$AO?.(!1),void 0===a?s=void 0:(s=new a(e),s._$AT(e,i,r)),void 0!==r?(i._$Co??=[])[r]=s:i._$Cl=s),void 0!==s&&(t=Z(e,s._$AS(e,t.values),s,r)),t}class K{constructor(e,t){this._$AV=[],this._$AN=void 0,this._$AD=e,this._$AM=t}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(e){const{el:{content:t},parts:i}=this._$AD,r=(e?.creationScope??P).importNode(t,!0);F.currentNode=r;let s=F.nextNode(),a=0,n=0,o=i[0];for(;void 0!==o;){if(a===o.index){let t;2===o.type?t=new Q(s,s.nextSibling,this,e):1===o.type?t=new o.ctor(s,o.name,o.strings,this,e):6===o.type&&(t=new ie(s,this,e)),this._$AV.push(t),o=i[++n]}a!==o?.index&&(s=F.nextNode(),a++)}return F.currentNode=P,r}p(e){let t=0;for(const i of this._$AV)void 0!==i&&(void 0!==i.strings?(i._$AI(e,i,t),t+=i.strings.length-2):i._$AI(e[t])),t++}}class Q{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(e,t,i,r){this.type=2,this._$AH=I,this._$AN=void 0,this._$AA=e,this._$AB=t,this._$AM=i,this.options=r,this._$Cv=r?.isConnected??!0}get parentNode(){let e=this._$AA.parentNode;const t=this._$AM;return void 0!==t&&11===e?.nodeType&&(e=t.parentNode),e}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(e,t=this){e=Z(this,e,t),z(e)?e===I||null==e||""===e?(this._$AH!==I&&this._$AR(),this._$AH=I):e!==this._$AH&&e!==B&&this._(e):void 0!==e._$litType$?this.$(e):void 0!==e.nodeType?this.T(e):(e=>M(e)||"function"==typeof e?.[Symbol.iterator])(e)?this.k(e):this._(e)}O(e){return this._$AA.parentNode.insertBefore(e,this._$AB)}T(e){this._$AH!==e&&(this._$AR(),this._$AH=this.O(e))}_(e){this._$AH!==I&&z(this._$AH)?this._$AA.nextSibling.data=e:this.T(P.createTextNode(e)),this._$AH=e}$(e){const{values:t,_$litType$:i}=e,r="number"==typeof i?this._$AC(e):(void 0===i.el&&(i.el=J.createElement(q(i.h,i.h[0]),this.options)),i);if(this._$AH?._$AD===r)this._$AH.p(t);else{const e=new K(r,this),i=e.u(this.options);e.p(t),this.T(i),this._$AH=e}}_$AC(e){let t=V.get(e.strings);return void 0===t&&V.set(e.strings,t=new J(e)),t}k(e){M(this._$AH)||(this._$AH=[],this._$AR());const t=this._$AH;let i,r=0;for(const s of e)r===t.length?t.push(i=new Q(this.O(T()),this.O(T()),this,this.options)):i=t[r],i._$AI(s),r++;r<t.length&&(this._$AR(i&&i._$AB.nextSibling,r),t.length=r)}_$AR(e=this._$AA.nextSibling,t){for(this._$AP?.(!1,!0,t);e!==this._$AB;){const t=w(e).nextSibling;w(e).remove(),e=t}}setConnected(e){void 0===this._$AM&&(this._$Cv=e,this._$AP?.(e))}}class X{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(e,t,i,r,s){this.type=1,this._$AH=I,this._$AN=void 0,this.element=e,this.name=t,this._$AM=r,this.options=s,i.length>2||""!==i[0]||""!==i[1]?(this._$AH=Array(i.length-1).fill(new String),this.strings=i):this._$AH=I}_$AI(e,t=this,i,r){const s=this.strings;let a=!1;if(void 0===s)e=Z(this,e,t,0),a=!z(e)||e!==this._$AH&&e!==B,a&&(this._$AH=e);else{const r=e;let n,o;for(e=s[0],n=0;n<s.length-1;n++)o=Z(this,r[i+n],t,n),o===B&&(o=this._$AH[n]),a||=!z(o)||o!==this._$AH[n],o===I?e=I:e!==I&&(e+=(o??"")+s[n+1]),this._$AH[n]=o}a&&!r&&this.j(e)}j(e){e===I?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,e??"")}}class Y extends X{constructor(){super(...arguments),this.type=3}j(e){this.element[this.name]=e===I?void 0:e}}class ee extends X{constructor(){super(...arguments),this.type=4}j(e){this.element.toggleAttribute(this.name,!!e&&e!==I)}}class te extends X{constructor(e,t,i,r,s){super(e,t,i,r,s),this.type=5}_$AI(e,t=this){if((e=Z(this,e,t,0)??I)===B)return;const i=this._$AH,r=e===I&&i!==I||e.capture!==i.capture||e.once!==i.once||e.passive!==i.passive,s=e!==I&&(i===I||r);r&&this.element.removeEventListener(this.name,this,i),s&&this.element.addEventListener(this.name,this,e),this._$AH=e}handleEvent(e){"function"==typeof this._$AH?this._$AH.call(this.options?.host??this.element,e):this._$AH.handleEvent(e)}}class ie{constructor(e,t,i){this.element=e,this.type=6,this._$AN=void 0,this._$AM=t,this.options=i}get _$AU(){return this._$AM._$AU}_$AI(e){Z(this,e)}}const re=v.litHtmlPolyfillSupport;re?.(J,Q),(v.litHtmlVersions??=[]).push("3.3.3");const se=globalThis;let ae=class extends b{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){const e=super.createRenderRoot();return this.renderOptions.renderBefore??=e.firstChild,e}update(e){const t=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(e),this._$Do=((e,t,i)=>{const r=i?.renderBefore??t;let s=r._$litPart$;if(void 0===s){const e=i?.renderBefore??null;r._$litPart$=s=new Q(t.insertBefore(T(),e),e,void 0,i??{})}return s._$AI(e),s})(t,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return B}};ae._$litElement$=!0,ae.finalized=!0,se.litElementHydrateSupport?.({LitElement:ae});const ne=se.litElementPolyfillSupport;ne?.({LitElement:ae}),(se.litElementVersions??=[]).push("4.2.2");const oe=1,le=3,ce=4;class de{constructor(e){}get _$AU(){return this._$AM._$AU}_$AT(e,t,i){this._$Ct=e,this._$AM=t,this._$Ci=i}_$AS(e,t){return this.update(e,t)}update(e,t){return this.render(...t)}}const he={},pe=(e=>(...t)=>({_$litDirective$:e,values:t}))(class extends de{constructor(e){if(super(e),e.type!==le&&e.type!==oe&&e.type!==ce)throw Error("The `live` directive is not allowed on child or event bindings");if(!(e=>void 0===e.strings)(e))throw Error("`live` bindings can only contain a single expression")}render(e){return e}update(e,[t]){if(t===B||t===I)return t;const i=e.element,r=e.name;if(e.type===le){if(t===i[r])return B}else if(e.type===ce){if(!!t===i.hasAttribute(r))return B}else if(e.type===oe&&i.getAttribute(r)===t+"")return B;return((e,t=he)=>{e._$AH=t})(e),t}}),ue={card_name:"MG4 Urban Clima",card_description:"Schedule climate runs for the MG4.",temperature:"Temperature",cancel:"Cancel",state:{idle:"Idle",refreshing:"Refreshing car data",running:"Climate running"},interior:"Inside",exterior:"Outside",starts:"Starts used",until:"Ends by",temperature_range:"Allowed: {min}–{max} °C, step {step} °C.",problem_temperature:"Enter a temperature from {min} to {max} °C, in steps of {step} °C.",no_entity:"Pick the Session sensor of this integration.",not_found:"Entity not found: {entity}",editor_entity:"Session sensor",editor_title:"Title",weekly_title:"Weekly schedules",weekly_empty:"No weekly schedules yet.",add_schedule:"Add schedule",edit_schedule:"Edit",delete_schedule:"Delete",days:"Days",weekdays:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],schedule_time:"Time",save_schedule:"Save schedule",problem_days:"Select at least one day.",problem_time:"Choose a time.",pending_target:"Next cycle: {temperature} °C",timezone:"Times use Home Assistant time zone: {timezone}",weekly_ready:"Weekly schedules active",weekly_paused:"Weekly schedules disabled",schedule_switch:"Weekly schedule",enable_schedule:"Enable schedule",disable_schedule:"Disable schedule",schedule_disabled:"Disabled",charging_title:"Charging",climate_title:"Climate",charging_empty:"Choose the charging entities in the card settings.",battery:"Battery",charging:"Charging",status_label:"Status",charging_status:"Charging status",charger_charging:"EV Charger Charging",current_limit:"EV Charger Current limit",grid_power:"EM4 Retea Power",range:"Range",editor_battery_soc:"Battery percentage",editor_battery_energy:"Battery energy",editor_battery_capacity:"Battery capacity",editor_battery_range:"Estimated range",editor_charging_eta:"Charge completion estimate",editor_charging_state:"Charge readiness",editor_charging_status:"Charging status",editor_charging_power:"Charging power",editor_charger_switch:"EV Charger Charging switch",editor_current_limit:"EV Charger Current limit",editor_grid_power:"EM4 Retea Power"},ge={en:ue,ro:{card_name:"MG4 Urban Clima",card_description:"Programează porniri ale climatizării MG4.",temperature:"Temperatură",cancel:"Anulează",state:{idle:"Inactiv",refreshing:"Se actualizează datele mașinii",running:"Climatizare pornită"},interior:"În interior",exterior:"În exterior",starts:"Porniri folosite",until:"Se încheie până la",temperature_range:"Permis: {min}–{max} °C, pas {step} °C.",problem_temperature:"Introdu o temperatură între {min} și {max} °C, în pași de {step} °C.",no_entity:"Alege senzorul Sesiune al acestei integrări.",not_found:"Entitate negăsită: {entity}",editor_entity:"Senzor sesiune",editor_title:"Titlu",weekly_title:"Programări săptămânale",weekly_empty:"Nu există programări săptămânale.",add_schedule:"Adaugă programare",edit_schedule:"Editează",delete_schedule:"Șterge",days:"Zile",weekdays:["Lun","Mar","Mie","Joi","Vin","Sâm","Dum"],schedule_time:"Ora",save_schedule:"Salvează programarea",problem_days:"Selectează cel puțin o zi.",problem_time:"Alege ora.",pending_target:"Ciclul următor: {temperature} °C",timezone:"Orele folosesc fusul orar Home Assistant: {timezone}",weekly_ready:"Programări săptămânale active",weekly_paused:"Programări săptămânale dezactivate",schedule_switch:"Programare săptămânală",enable_schedule:"Activează programarea",disable_schedule:"Dezactivează programarea",schedule_disabled:"Dezactivată",charging_title:"Încărcare",climate_title:"Climatizare",charging_empty:"Alege entitățile de încărcare din setările cardului.",battery:"Baterie",charging:"Încărcare",status_label:"Stare",charging_status:"Stare încărcare",charger_charging:"EV Charger Charging",current_limit:"Limită curent EV Charger",grid_power:"EM4 Retea Power",range:"Autonomie",editor_battery_soc:"Procent baterie",editor_battery_energy:"Energie baterie",editor_battery_capacity:"Capacitate baterie",editor_battery_range:"Autonomie estimată",editor_charging_eta:"Estimare finalizare încărcare",editor_charging_state:"Pregătire încărcare",editor_charging_status:"Stare încărcare",editor_charging_power:"Putere de încărcare",editor_charger_switch:"Comutator EV Charger Charging",editor_current_limit:"Limită curent EV Charger",editor_grid_power:"EM4 Retea Power"}};function _e(e){return ge[(e||"en").split("-")[0]]??ue}function me(e,t){return e.replace(/\{(\w+)\}/g,(e,i)=>String(t[i]??""))}const ye="mg4_urban_clima",fe="mg4-urban-clima-card";class $e extends ae{constructor(){super(...arguments),this._config={},this._error="",this._busy=!1,this._weeklyEditing=null,this._weeklyTime="",this._weeklyTemperature="21",this._weeklyDays=[]}static getConfigElement(){return document.createElement(`${fe}-editor`)}static getStubConfig(e){return{entity:Object.keys(e.states).find(t=>t.startsWith("sensor.")&&"weekly_schedules"in(e.states[t].attributes??{})&&"max_starts"in e.states[t].attributes)??""}}setConfig(e){this._config={...e}}getCardSize(){return 4}get _t(){return _e(this.hass?.locale?.language??this.hass?.language)}render(){const e=this._t,t=this._config.entity;if(!t)return this._message(e.no_entity);const i=this.hass?.states[t];if(!i)return this._message(me(e.not_found,{entity:t}));const r=i.attributes,s=r.min_temperature??17,a=r.max_temperature??33,n=r.temperature_step??1,o=Array.isArray(r.weekly_schedules)?r.weekly_schedules:[],l=o.some(e=>!1!==e.enabled),c=i.state,d=null!==r.interior_temperature&&void 0!==r.interior_temperature,h=null!==r.exterior_temperature&&void 0!==r.exterior_temperature,p=this.hass?.locale?.language??this.hass?.language,u=e=>e?this.hass?.states[e]:void 0,g=t=>{if(!t)return"";const i=u(t);if(!i)return me(e.not_found,{entity:t});const r=i.state,s=i.attributes.unit_of_measurement;return s?`${r}${"%"===s?"":` ${s}`}`:r},_=g(this._config.battery_energy),m=g(this._config.battery_capacity),y=g(this._config.battery_range),f=[this._config.battery_soc,this._config.battery_energy,this._config.battery_capacity,this._config.battery_range,this._config.charging_eta,this._config.charging_state,this._config.charging_status,this._config.charging_power,this._config.charger_switch,this._config.current_limit,this._config.grid_power].some(Boolean),$=u(this._config.current_limit),b=Number($?.attributes.min),v=Number($?.attributes.max),w=Number($?.attributes.step),x=Number($?.state),A=Number.isFinite(b)&&Number.isFinite(v)&&v>b,k=u(this._config.charger_switch),E=!k||["unknown","unavailable"].includes(k.state);return j`<ha-card .header=${this._config.title??e.card_name}>
       <div class="content">
-        ${c||h?L`<div class="temps">
-              ${c?L`<span class="detail temp-item">
+        <details class="panel" open>
+          <summary class="panel-heading">
+            <ha-icon class="panel-icon" icon="mdi:ev-station" aria-hidden="true"></ha-icon>
+            <span>${e.charging_title}</span>
+            <ha-icon class="panel-chevron" icon="mdi:chevron-down" aria-hidden="true"></ha-icon>
+          </summary>
+          <div class="panel-content">
+            ${f?I:j`<div class="detail">${e.charging_empty}</div>`}
+            ${this._config.battery_soc||this._config.battery_energy||this._config.battery_capacity||this._config.battery_range?j`<div class="charge-row">
+                  <ha-icon class="charge-icon battery-icon" icon="mdi:battery" aria-hidden="true"></ha-icon>
+                  <div class="charge-label">
+                    <span>${e.battery}</span>
+                    ${_||m||y?j`<span class="detail">
+                          ${_||m?j`${_}${m?j` / ${m}`:I}`:I}
+                          ${y?j`${_||m?" · ":I}${e.range}: ${y}`:I}
+                        </span>`:I}
+                  </div>
+                  <strong class="charge-value">${g(this._config.battery_soc)}</strong>
+                </div>`:I}
+            ${this._config.charging_eta||this._config.charging_state?j`<div class="charge-row">
+                  <ha-icon class="charge-icon" icon="mdi:timer-sand" aria-hidden="true"></ha-icon>
+                  <div class="charge-label">
+                    <span>${e.charging}</span>
+                    ${this._config.charging_state?j`<span class="detail">${g(this._config.charging_state)}</span>`:I}
+                  </div>
+                  ${this._config.charging_eta?j`<strong class="charge-value">${g(this._config.charging_eta)}</strong>`:I}
+                </div>`:I}
+            ${this._config.charging_status||this._config.charging_power?j`<div class="charge-row">
+                  <ha-icon class="charge-icon" icon="mdi:flash" aria-hidden="true"></ha-icon>
+                  <div class="charge-label">
+                    <span>${e.status_label}</span>
+                    ${this._config.charging_status?j`<span class="detail">${g(this._config.charging_status)}</span>`:I}
+                  </div>
+                  ${this._config.charging_power?j`<strong class="charge-value power-value">${g(this._config.charging_power)}</strong>`:I}
+                </div>`:I}
+            ${this._config.charger_switch?j`<div class="charge-row">
+                  <ha-icon class="charge-icon" icon="mdi:power-plug" aria-hidden="true"></ha-icon>
+                  <span class="charge-label">${e.charger_charging}</span>
+                  <input class="charge-toggle" type="checkbox" role="switch"
+                    aria-label=${e.charger_charging}
+                    .checked=${pe("on"===k?.state)}
+                    ?disabled=${this._busy||E}
+                    @change=${e=>this._setCharging(this._config.charger_switch,e.target.checked)} />
+                </div>`:I}
+            ${this._config.current_limit?j`<div class="charge-row">
+                  <ha-icon class="charge-icon" icon="mdi:current-ac" aria-hidden="true"></ha-icon>
+                  <span class="charge-label">${e.current_limit}</span>
+                  ${$&&A?j`<input class="current-limit" type="range"
+                        aria-label=${e.current_limit}
+                        min=${b} max=${v}
+                        step=${Number.isFinite(w)&&w>0?w:1}
+                        .value=${pe(Number.isFinite(x)?String(x):"")}
+                        ?disabled=${this._busy||!Number.isFinite(x)}
+                        @change=${e=>this._setCurrentLimit(this._config.current_limit,Number(e.target.value))} />`:I}
+                  <strong class="charge-value">${g(this._config.current_limit)}</strong>
+                </div>`:I}
+            ${this._config.grid_power?j`<div class="charge-row">
+                  <ha-icon class="charge-icon" icon="mdi:transmission-tower" aria-hidden="true"></ha-icon>
+                  <span class="charge-label">${e.grid_power}</span>
+                  <strong class="charge-value">${g(this._config.grid_power)}</strong>
+                </div>`:I}
+          </div>
+        </details>
+
+        <details class="panel climate-panel" open>
+          <summary class="panel-heading">
+            <ha-icon class="panel-icon" icon="mdi:car-defrost-front" aria-hidden="true"></ha-icon>
+            <span>${e.climate_title}</span>
+            <ha-icon class="panel-chevron" icon="mdi:chevron-down" aria-hidden="true"></ha-icon>
+          </summary>
+          <div class="panel-content">
+        ${d||h?j`<div class="temps">
+              ${d?j`<span class="detail temp-item">
                     <ha-icon icon="mdi:car-seat" aria-hidden="true"></ha-icon>
-                    <span>${e.interior}: ${i.interior_temperature} °C</span>
-                  </span>`:B}
-              ${h?L`<span class="detail temp-item">
+                    <span>${e.interior}: ${r.interior_temperature} °C</span>
+                  </span>`:I}
+              ${h?j`<span class="detail temp-item">
                     <ha-icon icon="mdi:car" aria-hidden="true"></ha-icon>
-                    <span>${e.exterior}: ${i.exterior_temperature} °C</span>
-                  </span>`:B}
-            </div>`:B}
-        <div class="status status-${"idle"===d&&l?"armed":d}">
-          ${"idle"===d&&o.length?l?e.weekly_ready:e.weekly_paused:e.state[d]??d}
+                    <span>${e.exterior}: ${r.exterior_temperature} °C</span>
+                  </span>`:I}
+            </div>`:I}
+        <div class="status status-${"idle"===c&&l?"armed":c}">
+          ${"idle"===c&&o.length?l?e.weekly_ready:e.weekly_paused:e.state[c]??c}
         </div>
-        ${"running"===d?L`<div class="detail">
-              ${e.starts}: ${i.starts??0}/${i.max_starts}
-              ${i.deadline?L` · ${e.until} ${p=i.deadline,p?new Date(p).toLocaleString(u,{dateStyle:"short",timeStyle:"short"}):""} · ${e.temperature}: ${i.target_temperature} °C`:B}
-            </div>`:B}
-        ${null!=i.pending_temperature?L`<div class="detail">${ye(e.pending_target,{temperature:i.pending_temperature})}</div>`:B}
+        ${"running"===c?j`<div class="detail">
+              ${e.starts}: ${r.starts??0}/${r.max_starts}
+              ${r.deadline?j` · ${e.until} ${C=r.deadline,C?new Date(C).toLocaleString(p,{dateStyle:"short",timeStyle:"short"}):""} · ${e.temperature}: ${r.target_temperature} °C`:I}
+            </div>`:I}
+        ${null!=r.pending_temperature?j`<div class="detail">${me(e.pending_target,{temperature:r.pending_temperature})}</div>`:I}
 
         <section class="weekly">
           <div class="section-header">
@@ -27,21 +98,21 @@ const e=globalThis,t=e.ShadowRoot&&(void 0===e.ShadyCSS||e.ShadyCSS.nativeShadow
               <ha-icon icon="mdi:plus" aria-hidden="true"></ha-icon>
             </button>
           </div>
-          ${this.hass?.config?.time_zone?L`<div class="detail">${ye(e.timezone,{timezone:this.hass.config.time_zone})}</div>`:B}
-          ${o.length?L`<div class="schedule-list">
-                ${o.map(t=>L`
+          ${this.hass?.config?.time_zone?j`<div class="detail">${me(e.timezone,{timezone:this.hass.config.time_zone})}</div>`:I}
+          ${o.length?j`<div class="schedule-list">
+                ${o.map(t=>j`
                   <div class="schedule ${!1===t.enabled?"schedule-disabled":""}">
                     <div class="schedule-info">
                       <strong class="schedule-time">${t.time}</strong>
                       <span class="schedule-temp">${t.temperature} °C</span>
-                      ${!1===t.enabled?L`<span class="schedule-badge">${e.schedule_disabled}</span>`:B}
+                      ${!1===t.enabled?j`<span class="schedule-badge">${e.schedule_disabled}</span>`:I}
                       <span class="detail schedule-days">${t.days.map(t=>e.weekdays[t]).join(" · ")}</span>
                     </div>
                     <div class="schedule-actions">
                       <input class="schedule-toggle" type="checkbox" role="switch"
                         aria-label=${`${e.schedule_switch} ${t.time}, ${t.days.map(t=>e.weekdays[t]).join(", ")}`}
                         title=${!1===t.enabled?e.enable_schedule:e.disable_schedule}
-                        .checked=${ue(!1!==t.enabled)}
+                        .checked=${pe(!1!==t.enabled)}
                         ?disabled=${this._busy}
                         @change=${e=>this._setWeeklyEnabled(t.id,e.target.checked)} />
                       <button class="icon-button" aria-label=${`${e.edit_schedule} ${t.time}`}
@@ -57,8 +128,8 @@ const e=globalThis,t=e.ShadowRoot&&(void 0===e.ShadyCSS||e.ShadyCSS.nativeShadow
                     </div>
                   </div>
                 `)}
-              </div>`:L`<div class="detail">${e.weekly_empty}</div>`}
-          ${null!==this._weeklyEditing?L`<div class="schedule-editor">
+              </div>`:j`<div class="detail">${e.weekly_empty}</div>`}
+          ${null!==this._weeklyEditing?j`<div class="schedule-editor">
                 <div class="row">
                   <label><span>${e.schedule_time}</span>
                     <input type="time" .value=${this._weeklyTime}
@@ -66,15 +137,15 @@ const e=globalThis,t=e.ShadowRoot&&(void 0===e.ShadyCSS||e.ShadyCSS.nativeShadow
                       @input=${e=>{this._weeklyTime=e.target.value,this._error=""}} />
                   </label>
                   <label><span>${e.temperature}</span>
-                    <input type="number" min=${r} max=${n} step=${a}
+                    <input type="number" min=${s} max=${a} step=${n}
                       .value=${this._weeklyTemperature} ?disabled=${this._busy}
                       @input=${e=>{this._weeklyTemperature=e.target.value,this._error=""}} />
-                    <span class="detail">${ye(e.temperature_range,{min:r,max:n,step:a})}</span>
+                    <span class="detail">${me(e.temperature_range,{min:s,max:a,step:n})}</span>
                   </label>
                 </div>
                 <div class="label">${e.days}</div>
                 <div class="day-list">
-                  ${e.weekdays.map((e,t)=>L`<button
+                  ${e.weekdays.map((e,t)=>j`<button
                     class="day ${this._weeklyDays.includes(t)?"selected":""}"
                     aria-pressed=${this._weeklyDays.includes(t)}
                     ?disabled=${this._busy}
@@ -84,19 +155,143 @@ const e=globalThis,t=e.ShadowRoot&&(void 0===e.ShadyCSS||e.ShadyCSS.nativeShadow
                   <button class="primary" ?disabled=${this._busy} @click=${this._saveWeekly}>${e.save_schedule}</button>
                   <button ?disabled=${this._busy} @click=${()=>{this._weeklyEditing=null,this._error=""}}>${e.cancel}</button>
                 </div>
-              </div>`:B}
-        </section>
+              </div>`:I}
+          ${"running"===c||"refreshing"===c?j`<div class="buttons"><button ?disabled=${this._busy} @click=${this._cancel}>${e.cancel}</button></div>`:I}
+          </div>
+        </details>
 
-        ${this._error?L`<div class="error" role="alert">${this._error}</div>`:B}
+        ${this._error?j`<div class="error" role="alert">${this._error}</div>`:I}
 
-        ${"running"===d||"refreshing"===d?L`<div class="buttons"><button ?disabled=${this._busy} @click=${this._cancel}>${e.cancel}</button></div>`:B}
       </div>
-    </ha-card>`;var p}_message(e){return L`<ha-card><div class="content">${e}</div></ha-card>`}async _cancel(){await this._call("cancel",{})}_editWeekly(e){this._weeklyEditing=e?.id??"",this._weeklyTime=e?.time??"",this._weeklyTemperature=String(e?.temperature??21),this._weeklyDays=[...e?.days??[]],this._error=""}_toggleDay(e){this._weeklyDays=this._weeklyDays.includes(e)?this._weeklyDays.filter(t=>t!==e):[...this._weeklyDays,e].sort((e,t)=>e-t),this._error=""}async _saveWeekly(){const e=this.hass?.states[this._config.entity??""]?.attributes;if(!e||null===this._weeklyEditing)return;const t=e.min_temperature??17,s=e.max_temperature??33,i=e.temperature_step??1;if(this._weeklyTime)if(this._weeklyDays.length)if(function(e,t,s,i){if(""===e.trim())return!1;const r=Number(e);if(!Number.isFinite(r)||r<t||r>s)return!1;if(i<=0)return!0;const n=(r-t)/i;return Math.abs(n-Math.round(n))<1e-9}(this._weeklyTemperature,t,s,i)){const e={time:this._weeklyTime,days:this._weeklyDays,temperature:Number(this._weeklyTemperature)};this._weeklyEditing&&(e.schedule_id=this._weeklyEditing),await this._call("save_weekly_schedule",e)&&(this._weeklyEditing=null)}else this._error=ye(this._t.problem_temperature,{min:t,max:s,step:i});else this._error=this._t.problem_days;else this._error=this._t.problem_time}async _deleteWeekly(e){await this._call("delete_weekly_schedule",{schedule_id:e})&&this._weeklyEditing===e&&(this._weeklyEditing=null)}async _setWeeklyEnabled(e,t){await this._call("set_weekly_schedule_enabled",{schedule_id:e,enabled:t})}async _call(e,t){if(!this.hass)return!1;this._busy=!0,this._error="";try{return await this.hass.callService(ge,e,t,{entity_id:this._config.entity}),!0}catch(e){return this._error=e?.message??String(e),!1}finally{this._busy=!1}}}fe.properties={hass:{attribute:!1},_config:{state:!0},_error:{state:!0},_busy:{state:!0},_weeklyEditing:{state:!0},_weeklyTime:{state:!0},_weeklyTemperature:{state:!0},_weeklyDays:{state:!0}},fe.styles=((e,...t)=>{const i=1===e.length?e[0]:t.reduce((t,s,i)=>t+(e=>{if(!0===e._$cssResult$)return e.cssText;if("number"==typeof e)return e;throw Error("Value passed to 'css' function must be a 'css' function result: "+e+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(s)+e[i+1],e[0]);return new r(i,e,s)})`
+    </ha-card>`;var C}_message(e){return j`<ha-card><div class="content">${e}</div></ha-card>`}async _cancel(){await this._call("cancel",{})}async _setCharging(e,t){await this._callEntity("switch",t?"turn_on":"turn_off",e)}async _setCurrentLimit(e,t){await this._callEntity("number","set_value",e,{value:t})}_editWeekly(e){this._weeklyEditing=e?.id??"",this._weeklyTime=e?.time??"",this._weeklyTemperature=String(e?.temperature??21),this._weeklyDays=[...e?.days??[]],this._error=""}_toggleDay(e){this._weeklyDays=this._weeklyDays.includes(e)?this._weeklyDays.filter(t=>t!==e):[...this._weeklyDays,e].sort((e,t)=>e-t),this._error=""}async _saveWeekly(){const e=this.hass?.states[this._config.entity??""]?.attributes;if(!e||null===this._weeklyEditing)return;const t=e.min_temperature??17,i=e.max_temperature??33,r=e.temperature_step??1;if(this._weeklyTime)if(this._weeklyDays.length)if(function(e,t,i,r){if(""===e.trim())return!1;const s=Number(e);if(!Number.isFinite(s)||s<t||s>i)return!1;if(r<=0)return!0;const a=(s-t)/r;return Math.abs(a-Math.round(a))<1e-9}(this._weeklyTemperature,t,i,r)){const e={time:this._weeklyTime,days:this._weeklyDays,temperature:Number(this._weeklyTemperature)};this._weeklyEditing&&(e.schedule_id=this._weeklyEditing),await this._call("save_weekly_schedule",e)&&(this._weeklyEditing=null)}else this._error=me(this._t.problem_temperature,{min:t,max:i,step:r});else this._error=this._t.problem_days;else this._error=this._t.problem_time}async _deleteWeekly(e){await this._call("delete_weekly_schedule",{schedule_id:e})&&this._weeklyEditing===e&&(this._weeklyEditing=null)}async _setWeeklyEnabled(e,t){await this._call("set_weekly_schedule_enabled",{schedule_id:e,enabled:t})}async _call(e,t){return this._callEntity(ye,e,this._config.entity??"",t)}async _callEntity(e,t,i,r={}){if(!this.hass||!i)return!1;this._busy=!0,this._error="";try{return await this.hass.callService(e,t,r,{entity_id:i}),!0}catch(e){return this._error=e?.message??String(e),!1}finally{this._busy=!1}}}$e.properties={hass:{attribute:!1},_config:{state:!0},_error:{state:!0},_busy:{state:!0},_weeklyEditing:{state:!0},_weeklyTime:{state:!0},_weeklyTemperature:{state:!0},_weeklyDays:{state:!0}},$e.styles=((e,...t)=>{const r=1===e.length?e[0]:t.reduce((t,i,r)=>t+(e=>{if(!0===e._$cssResult$)return e.cssText;if("number"==typeof e)return e;throw Error("Value passed to 'css' function must be a 'css' function result: "+e+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(i)+e[r+1],e[0]);return new s(r,e,i)})`
     .content {
       padding: 0 16px 16px;
       display: flex;
       flex-direction: column;
+      gap: 10px;
+    }
+    .panel {
+      overflow: hidden;
+      border: 1px solid var(--divider-color);
+      border-radius: 12px;
+      background: var(--ha-card-background, var(--card-background-color));
+    }
+    .panel-heading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 48px;
+      padding: 0 14px;
+      color: var(--primary-text-color);
+      font-weight: 600;
+      cursor: pointer;
+      list-style: none;
+    }
+    .panel-heading::-webkit-details-marker {
+      display: none;
+    }
+    .panel-icon {
+      color: var(--primary-color);
+      --mdc-icon-size: 22px;
+    }
+    .panel-chevron {
+      width: 20px;
+      height: 20px;
+      margin-inline-start: auto;
+      color: var(--secondary-text-color);
+      --mdc-icon-size: 20px;
+      transition: transform 0.18s ease;
+    }
+    .panel[open] .panel-chevron {
+      transform: rotate(180deg);
+    }
+    .panel-content {
+      display: flex;
+      flex-direction: column;
       gap: 12px;
+      padding: 0 14px 14px;
+    }
+    .charge-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 48px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: color-mix(in srgb, var(--primary-color) 5%, var(--card-background-color));
+    }
+    .charge-icon {
+      flex: 0 0 24px;
+      color: var(--primary-color);
+      --mdc-icon-size: 22px;
+    }
+    .battery-icon {
+      color: var(--success-color, #43a047);
+    }
+    .charge-label {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .charge-value {
+      flex: 0 0 auto;
+      color: var(--primary-text-color);
+      font-size: 1.05em;
+      text-align: end;
+      overflow-wrap: anywhere;
+    }
+    .power-value {
+      color: var(--success-color, #43a047);
+    }
+    .charge-toggle {
+      appearance: none;
+      box-sizing: border-box;
+      position: relative;
+      flex: 0 0 46px;
+      width: 46px;
+      height: 26px;
+      padding: 0;
+      margin: 0;
+      border: 1px solid var(--divider-color);
+      border-radius: 13px;
+      background: var(--secondary-text-color, #757575);
+      cursor: pointer;
+    }
+    .charge-toggle::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      inset-inline-start: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--text-primary-color, #fff);
+      transition: inset-inline-start 0.15s ease;
+    }
+    .charge-toggle:checked {
+      background: var(--primary-color);
+      border-color: var(--primary-color);
+    }
+    .charge-toggle:checked::after {
+      inset-inline-start: calc(100% - 22px);
+    }
+    .charge-toggle:focus-visible,
+    .current-limit:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 3px;
+    }
+    .current-limit {
+      flex: 1 1 100px;
+      min-width: 80px;
+      accent-color: var(--primary-color);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .panel-chevron,
+      .charge-toggle::after {
+        transition: none;
+      }
     }
     .status {
       font-size: 1.2em;
@@ -144,8 +339,6 @@ const e=globalThis,t=e.ShadowRoot&&(void 0===e.ShadyCSS||e.ShadyCSS.nativeShadow
       display: flex;
       flex-direction: column;
       gap: 10px;
-      border-top: 1px solid var(--divider-color);
-      padding-top: 14px;
     }
     .section-header {
       display: flex;
@@ -280,6 +473,11 @@ const e=globalThis,t=e.ShadowRoot&&(void 0===e.ShadyCSS||e.ShadyCSS.nativeShadow
       border: 1px solid var(--divider-color);
       border-radius: 4px;
     }
+    input[type='range'] {
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
     .buttons {
       display: flex;
       gap: 8px;
@@ -306,10 +504,10 @@ const e=globalThis,t=e.ShadowRoot&&(void 0===e.ShadyCSS||e.ShadyCSS.nativeShadow
     .error {
       color: var(--error-color);
     }
-  `;class be extends ne{constructor(){super(...arguments),this._config={}}setConfig(e){this._config=e}render(){const e=me(this.hass?.locale?.language??this.hass?.language),t={entity:e.editor_entity,title:e.editor_title},s=[{name:"entity",required:!0,selector:{entity:{filter:{integration:ge,domain:"sensor"}}}},{name:"title",selector:{text:{}}}];return L`<ha-form
+  `;class be extends ae{constructor(){super(...arguments),this._config={}}setConfig(e){this._config=e}render(){const e=_e(this.hass?.locale?.language??this.hass?.language),t={entity:e.editor_entity,title:e.editor_title,battery_soc:e.editor_battery_soc,battery_energy:e.editor_battery_energy,battery_capacity:e.editor_battery_capacity,battery_range:e.editor_battery_range,charging_eta:e.editor_charging_eta,charging_state:e.editor_charging_state,charging_status:e.editor_charging_status,charging_power:e.editor_charging_power,charger_switch:e.editor_charger_switch,current_limit:e.editor_current_limit,grid_power:e.editor_grid_power},i=[{name:"entity",required:!0,selector:{entity:{filter:{integration:ye,domain:"sensor"}}}},{name:"title",selector:{text:{}}},{name:"battery_soc",selector:{entity:{filter:{domain:"sensor"}}}},{name:"battery_energy",selector:{entity:{filter:{domain:"sensor"}}}},{name:"battery_capacity",selector:{entity:{filter:{domain:"sensor"}}}},{name:"battery_range",selector:{entity:{filter:{domain:"sensor"}}}},{name:"charging_eta",selector:{entity:{filter:{domain:"sensor"}}}},{name:"charging_state",selector:{entity:{filter:{domain:"sensor"}}}},{name:"charging_status",selector:{entity:{filter:{domain:"sensor"}}}},{name:"charging_power",selector:{entity:{filter:{domain:"sensor"}}}},{name:"charger_switch",selector:{entity:{filter:{domain:"switch"}}}},{name:"current_limit",selector:{entity:{filter:{domain:"number"}}}},{name:"grid_power",selector:{entity:{filter:{domain:"sensor"}}}}];return j`<ha-form
       .hass=${this.hass}
       .data=${this._config}
-      .schema=${s}
+      .schema=${i}
       .computeLabel=${e=>t[e.name]??e.name}
       @value-changed=${this._changed}
-    ></ha-form>`}_changed(e){e.stopPropagation(),this.dispatchEvent(new CustomEvent("config-changed",{detail:{config:e.detail.value},bubbles:!0,composed:!0}))}}be.properties={hass:{attribute:!1},_config:{state:!0}},customElements.get($e)||customElements.define($e,fe),customElements.get(`${$e}-editor`)||customElements.define(`${$e}-editor`,be);const ve=me("en"),xe=window.customCards??=[];xe.some(e=>e.type===$e)||xe.push({type:$e,name:ve.card_name,description:ve.card_description,preview:!1});
+    ></ha-form>`}_changed(e){e.stopPropagation(),this.dispatchEvent(new CustomEvent("config-changed",{detail:{config:e.detail.value},bubbles:!0,composed:!0}))}}be.properties={hass:{attribute:!1},_config:{state:!0}},customElements.get(fe)||customElements.define(fe,$e),customElements.get(`${fe}-editor`)||customElements.define(`${fe}-editor`,be);const ve=_e("en"),we=window.customCards??=[];we.some(e=>e.type===fe)||we.push({type:fe,name:ve.card_name,description:ve.card_description,preview:!1});

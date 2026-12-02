@@ -10,6 +10,17 @@ interface CardConfig {
   type?: string;
   entity?: string;
   title?: string;
+  battery_soc?: string;
+  battery_energy?: string;
+  battery_capacity?: string;
+  battery_range?: string;
+  charging_eta?: string;
+  charging_state?: string;
+  charging_status?: string;
+  charging_power?: string;
+  charger_switch?: string;
+  current_limit?: string;
+  grid_power?: string;
 }
 
 interface HassEntity {
@@ -103,9 +114,158 @@ class Mg4UrbanClimaCard extends LitElement {
     const locale = this.hass?.locale?.language ?? this.hass?.language;
     const when = (iso: string | null) =>
       iso ? new Date(iso).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' }) : '';
+    const selectedEntity = (entityId?: string) =>
+      entityId ? this.hass?.states[entityId] : undefined;
+    const valueOf = (entityId?: string): string => {
+      if (!entityId) return '';
+      const selected = selectedEntity(entityId);
+      if (!selected) return fill(t.not_found, { entity: entityId });
+      const value = selected.state;
+      const unit = selected.attributes.unit_of_measurement;
+      return unit ? `${value}${unit === '%' ? '' : ` ${unit}`}` : value;
+    };
+    const batteryEnergy = valueOf(this._config.battery_energy);
+    const batteryCapacity = valueOf(this._config.battery_capacity);
+    const batteryRange = valueOf(this._config.battery_range);
+    const chargingEntityIds = [
+      this._config.battery_soc,
+      this._config.battery_energy,
+      this._config.battery_capacity,
+      this._config.battery_range,
+      this._config.charging_eta,
+      this._config.charging_state,
+      this._config.charging_status,
+      this._config.charging_power,
+      this._config.charger_switch,
+      this._config.current_limit,
+      this._config.grid_power,
+    ];
+    const hasChargingEntities = chargingEntityIds.some(Boolean);
+    const currentLimitEntity = selectedEntity(this._config.current_limit);
+    const currentLimitMin = Number(currentLimitEntity?.attributes.min);
+    const currentLimitMax = Number(currentLimitEntity?.attributes.max);
+    const currentLimitStep = Number(currentLimitEntity?.attributes.step);
+    const currentLimitValue = Number(currentLimitEntity?.state);
+    const hasCurrentLimitRange =
+      Number.isFinite(currentLimitMin) &&
+      Number.isFinite(currentLimitMax) &&
+      currentLimitMax > currentLimitMin;
+    const chargingSwitch = selectedEntity(this._config.charger_switch);
+    const chargingSwitchUnavailable =
+      !chargingSwitch || ['unknown', 'unavailable'].includes(chargingSwitch.state);
 
     return html`<ha-card .header=${this._config.title ?? t.card_name}>
       <div class="content">
+        <details class="panel" open>
+          <summary class="panel-heading">
+            <ha-icon class="panel-icon" icon="mdi:ev-station" aria-hidden="true"></ha-icon>
+            <span>${t.charging_title}</span>
+            <ha-icon class="panel-chevron" icon="mdi:chevron-down" aria-hidden="true"></ha-icon>
+          </summary>
+          <div class="panel-content">
+            ${!hasChargingEntities
+              ? html`<div class="detail">${t.charging_empty}</div>`
+              : nothing}
+            ${this._config.battery_soc ||
+            this._config.battery_energy ||
+            this._config.battery_capacity ||
+            this._config.battery_range
+              ? html`<div class="charge-row">
+                  <ha-icon class="charge-icon battery-icon" icon="mdi:battery" aria-hidden="true"></ha-icon>
+                  <div class="charge-label">
+                    <span>${t.battery}</span>
+                    ${batteryEnergy || batteryCapacity || batteryRange
+                      ? html`<span class="detail">
+                          ${batteryEnergy || batteryCapacity
+                            ? html`${batteryEnergy}${batteryCapacity ? html` / ${batteryCapacity}` : nothing}`
+                            : nothing}
+                          ${batteryRange
+                            ? html`${batteryEnergy || batteryCapacity ? ' · ' : nothing}${t.range}: ${batteryRange}`
+                            : nothing}
+                        </span>`
+                      : nothing}
+                  </div>
+                  <strong class="charge-value">${valueOf(this._config.battery_soc)}</strong>
+                </div>`
+              : nothing}
+            ${this._config.charging_eta || this._config.charging_state
+              ? html`<div class="charge-row">
+                  <ha-icon class="charge-icon" icon="mdi:timer-sand" aria-hidden="true"></ha-icon>
+                  <div class="charge-label">
+                    <span>${t.charging}</span>
+                    ${this._config.charging_state
+                      ? html`<span class="detail">${valueOf(this._config.charging_state)}</span>`
+                      : nothing}
+                  </div>
+                  ${this._config.charging_eta
+                    ? html`<strong class="charge-value">${valueOf(this._config.charging_eta)}</strong>`
+                    : nothing}
+                </div>`
+              : nothing}
+            ${this._config.charging_status || this._config.charging_power
+              ? html`<div class="charge-row">
+                  <ha-icon class="charge-icon" icon="mdi:flash" aria-hidden="true"></ha-icon>
+                  <div class="charge-label">
+                    <span>${t.status_label}</span>
+                    ${this._config.charging_status
+                      ? html`<span class="detail">${valueOf(this._config.charging_status)}</span>`
+                      : nothing}
+                  </div>
+                  ${this._config.charging_power
+                    ? html`<strong class="charge-value power-value">${valueOf(this._config.charging_power)}</strong>`
+                    : nothing}
+                </div>`
+              : nothing}
+            ${this._config.charger_switch
+              ? html`<div class="charge-row">
+                  <ha-icon class="charge-icon" icon="mdi:power-plug" aria-hidden="true"></ha-icon>
+                  <span class="charge-label">${t.charger_charging}</span>
+                  <input class="charge-toggle" type="checkbox" role="switch"
+                    aria-label=${t.charger_charging}
+                    .checked=${live(chargingSwitch?.state === 'on')}
+                    ?disabled=${this._busy || chargingSwitchUnavailable}
+                    @change=${(e: Event) => this._setCharging(
+                      this._config.charger_switch!,
+                      (e.target as HTMLInputElement).checked,
+                    )} />
+                </div>`
+              : nothing}
+            ${this._config.current_limit
+              ? html`<div class="charge-row">
+                  <ha-icon class="charge-icon" icon="mdi:current-ac" aria-hidden="true"></ha-icon>
+                  <span class="charge-label">${t.current_limit}</span>
+                  ${currentLimitEntity && hasCurrentLimitRange
+                    ? html`<input class="current-limit" type="range"
+                        aria-label=${t.current_limit}
+                        min=${currentLimitMin} max=${currentLimitMax}
+                        step=${Number.isFinite(currentLimitStep) && currentLimitStep > 0 ? currentLimitStep : 1}
+                        .value=${live(Number.isFinite(currentLimitValue) ? String(currentLimitValue) : '')}
+                        ?disabled=${this._busy || !Number.isFinite(currentLimitValue)}
+                        @change=${(e: Event) => this._setCurrentLimit(
+                          this._config.current_limit!,
+                          Number((e.target as HTMLInputElement).value),
+                        )} />`
+                    : nothing}
+                  <strong class="charge-value">${valueOf(this._config.current_limit)}</strong>
+                </div>`
+              : nothing}
+            ${this._config.grid_power
+              ? html`<div class="charge-row">
+                  <ha-icon class="charge-icon" icon="mdi:transmission-tower" aria-hidden="true"></ha-icon>
+                  <span class="charge-label">${t.grid_power}</span>
+                  <strong class="charge-value">${valueOf(this._config.grid_power)}</strong>
+                </div>`
+              : nothing}
+          </div>
+        </details>
+
+        <details class="panel climate-panel" open>
+          <summary class="panel-heading">
+            <ha-icon class="panel-icon" icon="mdi:car-defrost-front" aria-hidden="true"></ha-icon>
+            <span>${t.climate_title}</span>
+            <ha-icon class="panel-chevron" icon="mdi:chevron-down" aria-hidden="true"></ha-icon>
+          </summary>
+          <div class="panel-content">
         ${hasInteriorTemperature || hasExteriorTemperature
           ? html`<div class="temps">
               ${hasInteriorTemperature
@@ -213,13 +373,14 @@ class Mg4UrbanClimaCard extends LitElement {
                 </div>
               </div>`
             : nothing}
-        </section>
+          ${state === 'running' || state === 'refreshing'
+            ? html`<div class="buttons"><button ?disabled=${this._busy} @click=${this._cancel}>${t.cancel}</button></div>`
+            : nothing}
+          </div>
+        </details>
 
         ${this._error ? html`<div class="error" role="alert">${this._error}</div>` : nothing}
 
-        ${state === 'running' || state === 'refreshing'
-          ? html`<div class="buttons"><button ?disabled=${this._busy} @click=${this._cancel}>${t.cancel}</button></div>`
-          : nothing}
       </div>
     </ha-card>`;
   }
@@ -230,6 +391,14 @@ class Mg4UrbanClimaCard extends LitElement {
 
   private async _cancel(): Promise<void> {
     await this._call('cancel', {});
+  }
+
+  private async _setCharging(entityId: string, enabled: boolean): Promise<void> {
+    await this._callEntity('switch', enabled ? 'turn_on' : 'turn_off', entityId);
+  }
+
+  private async _setCurrentLimit(entityId: string, value: number): Promise<void> {
+    await this._callEntity('number', 'set_value', entityId, { value });
   }
 
   private _editWeekly(schedule?: WeeklySchedule): void {
@@ -279,11 +448,20 @@ class Mg4UrbanClimaCard extends LitElement {
   }
 
   private async _call(service: string, data: Record<string, unknown>): Promise<boolean> {
-    if (!this.hass) return false;
+    return this._callEntity(DOMAIN, service, this._config.entity ?? '', data);
+  }
+
+  private async _callEntity(
+    domain: string,
+    service: string,
+    entityId: string,
+    data: Record<string, unknown> = {},
+  ): Promise<boolean> {
+    if (!this.hass || !entityId) return false;
     this._busy = true;
     this._error = '';
     try {
-      await this.hass.callService(DOMAIN, service, data, { entity_id: this._config.entity });
+      await this.hass.callService(domain, service, data, { entity_id: entityId });
       return true;
     } catch (err: any) {
       this._error = err?.message ?? String(err);
@@ -298,7 +476,130 @@ class Mg4UrbanClimaCard extends LitElement {
       padding: 0 16px 16px;
       display: flex;
       flex-direction: column;
+      gap: 10px;
+    }
+    .panel {
+      overflow: hidden;
+      border: 1px solid var(--divider-color);
+      border-radius: 12px;
+      background: var(--ha-card-background, var(--card-background-color));
+    }
+    .panel-heading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 48px;
+      padding: 0 14px;
+      color: var(--primary-text-color);
+      font-weight: 600;
+      cursor: pointer;
+      list-style: none;
+    }
+    .panel-heading::-webkit-details-marker {
+      display: none;
+    }
+    .panel-icon {
+      color: var(--primary-color);
+      --mdc-icon-size: 22px;
+    }
+    .panel-chevron {
+      width: 20px;
+      height: 20px;
+      margin-inline-start: auto;
+      color: var(--secondary-text-color);
+      --mdc-icon-size: 20px;
+      transition: transform 0.18s ease;
+    }
+    .panel[open] .panel-chevron {
+      transform: rotate(180deg);
+    }
+    .panel-content {
+      display: flex;
+      flex-direction: column;
       gap: 12px;
+      padding: 0 14px 14px;
+    }
+    .charge-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 48px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: color-mix(in srgb, var(--primary-color) 5%, var(--card-background-color));
+    }
+    .charge-icon {
+      flex: 0 0 24px;
+      color: var(--primary-color);
+      --mdc-icon-size: 22px;
+    }
+    .battery-icon {
+      color: var(--success-color, #43a047);
+    }
+    .charge-label {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .charge-value {
+      flex: 0 0 auto;
+      color: var(--primary-text-color);
+      font-size: 1.05em;
+      text-align: end;
+      overflow-wrap: anywhere;
+    }
+    .power-value {
+      color: var(--success-color, #43a047);
+    }
+    .charge-toggle {
+      appearance: none;
+      box-sizing: border-box;
+      position: relative;
+      flex: 0 0 46px;
+      width: 46px;
+      height: 26px;
+      padding: 0;
+      margin: 0;
+      border: 1px solid var(--divider-color);
+      border-radius: 13px;
+      background: var(--secondary-text-color, #757575);
+      cursor: pointer;
+    }
+    .charge-toggle::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      inset-inline-start: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--text-primary-color, #fff);
+      transition: inset-inline-start 0.15s ease;
+    }
+    .charge-toggle:checked {
+      background: var(--primary-color);
+      border-color: var(--primary-color);
+    }
+    .charge-toggle:checked::after {
+      inset-inline-start: calc(100% - 22px);
+    }
+    .charge-toggle:focus-visible,
+    .current-limit:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 3px;
+    }
+    .current-limit {
+      flex: 1 1 100px;
+      min-width: 80px;
+      accent-color: var(--primary-color);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .panel-chevron,
+      .charge-toggle::after {
+        transition: none;
+      }
     }
     .status {
       font-size: 1.2em;
@@ -346,8 +647,6 @@ class Mg4UrbanClimaCard extends LitElement {
       display: flex;
       flex-direction: column;
       gap: 10px;
-      border-top: 1px solid var(--divider-color);
-      padding-top: 14px;
     }
     .section-header {
       display: flex;
@@ -482,6 +781,11 @@ class Mg4UrbanClimaCard extends LitElement {
       border: 1px solid var(--divider-color);
       border-radius: 4px;
     }
+    input[type='range'] {
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
     .buttons {
       display: flex;
       gap: 8px;
@@ -525,7 +829,21 @@ class Mg4UrbanClimaCardEditor extends LitElement {
 
   protected render(): TemplateResult {
     const t = strings(this.hass?.locale?.language ?? this.hass?.language);
-    const labels: Record<string, string> = { entity: t.editor_entity, title: t.editor_title };
+    const labels: Record<string, string> = {
+      entity: t.editor_entity,
+      title: t.editor_title,
+      battery_soc: t.editor_battery_soc,
+      battery_energy: t.editor_battery_energy,
+      battery_capacity: t.editor_battery_capacity,
+      battery_range: t.editor_battery_range,
+      charging_eta: t.editor_charging_eta,
+      charging_state: t.editor_charging_state,
+      charging_status: t.editor_charging_status,
+      charging_power: t.editor_charging_power,
+      charger_switch: t.editor_charger_switch,
+      current_limit: t.editor_current_limit,
+      grid_power: t.editor_grid_power,
+    };
     const schema = [
       {
         name: 'entity',
@@ -533,6 +851,17 @@ class Mg4UrbanClimaCardEditor extends LitElement {
         selector: { entity: { filter: { integration: DOMAIN, domain: 'sensor' } } },
       },
       { name: 'title', selector: { text: {} } },
+      { name: 'battery_soc', selector: { entity: { filter: { domain: 'sensor' } } } },
+      { name: 'battery_energy', selector: { entity: { filter: { domain: 'sensor' } } } },
+      { name: 'battery_capacity', selector: { entity: { filter: { domain: 'sensor' } } } },
+      { name: 'battery_range', selector: { entity: { filter: { domain: 'sensor' } } } },
+      { name: 'charging_eta', selector: { entity: { filter: { domain: 'sensor' } } } },
+      { name: 'charging_state', selector: { entity: { filter: { domain: 'sensor' } } } },
+      { name: 'charging_status', selector: { entity: { filter: { domain: 'sensor' } } } },
+      { name: 'charging_power', selector: { entity: { filter: { domain: 'sensor' } } } },
+      { name: 'charger_switch', selector: { entity: { filter: { domain: 'switch' } } } },
+      { name: 'current_limit', selector: { entity: { filter: { domain: 'number' } } } },
+      { name: 'grid_power', selector: { entity: { filter: { domain: 'sensor' } } } },
     ];
     return html`<ha-form
       .hass=${this.hass}
