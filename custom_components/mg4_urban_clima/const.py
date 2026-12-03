@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "mg4_urban_clima"
-VERSION = "0.1.15"
+VERSION = "0.1.16"
 
 PLATFORMS = ["sensor"]
 

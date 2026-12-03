@@ -52,14 +52,19 @@ interface WeeklySchedule {
 
 function inferCardConfig(hass: Hass | undefined, entity?: string): CardConfig {
   if (!hass) return {};
-  const find = (domain: string, terms: string[], excluded: string[] = []): string | undefined =>
-    Object.keys(hass.states).find((id) => {
-      if (!id.startsWith(`${domain}.`)) return false;
-      const selected = hass.states[id];
-      const searchable = `${id} ${selected.attributes?.friendly_name ?? ''}`.toLowerCase();
-      return terms.some((term) => searchable.includes(term))
-        && !excluded.some((term) => searchable.includes(term));
-    });
+  const find = (domain: string, terms: string[], excluded: string[] = []): string | undefined => {
+    const ids = Object.keys(hass.states).filter((id) => id.startsWith(`${domain}.`));
+    const searchableOf = (id: string) =>
+      `${id} ${hass.states[id].attributes?.friendly_name ?? ''}`.toLowerCase();
+    for (const term of terms) {
+      const match = ids.find((id) => {
+        const searchable = searchableOf(id);
+        return searchable.includes(term) && !excluded.some((item) => searchable.includes(item));
+      });
+      if (match) return match;
+    }
+    return undefined;
+  };
 
   return {
     entity,
@@ -73,7 +78,7 @@ function inferCardConfig(hass: Hass | undefined, entity?: string): CardConfig {
     charging_power: find('sensor', ['charging power', 'charge power', 'charging_power']),
     charger_switch: find('switch', ['charger charging', 'charging switch', 'charge switch']),
     current_limit: find('number', ['charger current', 'current limit', 'charging current']),
-    grid_power: find('sensor', ['grid power', 'retea power', 'network power', 'power grid']),
+    grid_power: find('sensor', ['retea power', 'grid power', 'network power', 'power grid']),
   };
 }
 
@@ -177,7 +182,16 @@ class Mg4UrbanClimaCard extends LitElement {
       : '';
     const remainingMinutes = Number(selectedEntity(this._config.charging_eta)?.state);
     const readyNow = Number.isFinite(remainingMinutes) && remainingMinutes <= 0;
-    const chargingValue = [valueOf(this._config.charging_eta), valueOf(this._config.charging_target)]
+    const etaEntity = selectedEntity(this._config.charging_eta);
+    const etaTotalMinutes = Math.round(Number(etaEntity?.state));
+    const etaText =
+      etaEntity?.attributes.unit_of_measurement === 'min' && etaTotalMinutes > 60
+        ? [
+            `${Math.floor(etaTotalMinutes / 60)} h`,
+            etaTotalMinutes % 60 ? `${etaTotalMinutes % 60} min` : '',
+          ].filter(Boolean).join(' ')
+        : valueOf(this._config.charging_eta);
+    const chargingValue = [etaText, valueOf(this._config.charging_target)]
       .filter(Boolean)
       .join(' → ');
     const chargingLimitEntity = selectedEntity(this._config.charging_limit);
