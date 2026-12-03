@@ -174,7 +174,8 @@ class Mg4UrbanClimaCard extends LitElement {
     };
     const percentOf = (entityId?: string): string => {
       const selected = selectedEntity(entityId);
-      if (!selected || selected.attributes.unit_of_measurement || !Number.isFinite(Number(selected.state))) {
+      const unit = selected?.attributes.unit_of_measurement;
+      if (!selected || (unit && unit !== '%') || !Number.isFinite(Number(selected.state))) {
         return valueOf(entityId);
       }
       return `${selected.state} %`;
@@ -187,18 +188,25 @@ class Mg4UrbanClimaCard extends LitElement {
     const batteryDetail = Number.isFinite(socValue)
       ? `${((socValue / 100) * batteryCapacityKwh).toFixed(1)} / ${batteryCapacityKwh.toFixed(1)} kWh`
       : '';
-    const remainingMinutes = Number(selectedEntity(this._config.charging_eta)?.state);
-    const readyNow = Number.isFinite(remainingMinutes) && remainingMinutes <= 0;
     const etaEntity = selectedEntity(this._config.charging_eta);
-    const etaTotalMinutes = Math.round(Number(etaEntity?.state));
+    const etaUnit = etaEntity?.attributes.unit_of_measurement;
+    const remainingMinutes = Number(etaEntity?.state) * (etaUnit === 'h' ? 60 : 1);
+    const readyNow = Number.isFinite(remainingMinutes) && remainingMinutes <= 0;
+    const etaTotalMinutes = Math.round(remainingMinutes);
     const etaText =
-      etaEntity?.attributes.unit_of_measurement === 'min' && etaTotalMinutes > 60
+      etaUnit === 'min' && etaTotalMinutes > 60
         ? [
             `${Math.floor(etaTotalMinutes / 60)} h`,
             etaTotalMinutes % 60 ? `${etaTotalMinutes % 60} min` : '',
           ].filter(Boolean).join(' ')
         : valueOf(this._config.charging_eta);
     const isCharging = Number.isFinite(remainingMinutes) && remainingMinutes > 0;
+    const readyAt = isCharging
+      ? new Date(Date.now() + remainingMinutes * 60_000).toLocaleTimeString(locale, {
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      : '';
     const chargingValue = [etaText, percentOf(this._config.charging_target)]
       .filter(Boolean)
       .join(' → ');
@@ -265,7 +273,11 @@ class Mg4UrbanClimaCard extends LitElement {
                   <ha-icon class="charge-icon" icon="mdi:timer-sand" aria-hidden="true"></ha-icon>
                   <div class="charge-label">
                     <span>${t.charging} ~</span>
-                    ${readyNow ? html`<span class="detail">${t.ready_now}</span>` : nothing}
+                    ${readyNow
+                      ? html`<span class="detail">${t.ready_now}</span>`
+                      : readyAt
+                        ? html`<span class="detail">${fill(t.ready_at, { time: readyAt })}</span>`
+                        : nothing}
                   </div>
                   <strong class="charge-value">${chargingValue}</strong>
                 </div>`

@@ -52,6 +52,7 @@ interface Strings {
   editor_charging_limit: string;
   editor_charging_status: string;
   ready_now: string;
+  ready_at: string;
   editor_charging_power: string;
   editor_charger_switch: string;
   editor_current_limit: string;
@@ -116,6 +117,7 @@ const en: Strings = {
   editor_charging_limit: 'Charging current limit',
   editor_charging_status: 'Charging status',
   ready_now: 'Ready now',
+  ready_at: 'Ready at {time}',
   editor_charging_power: 'Charging power',
   editor_charger_switch: 'EV Charger Charging switch',
   editor_current_limit: 'EV Charger Current limit',
@@ -180,6 +182,7 @@ const ro: Strings = {
   editor_charging_limit: 'Limită curent încărcare',
   editor_charging_status: 'Stare încărcare',
   ready_now: 'Gata acum',
+  ready_at: 'Gata la {time}',
   editor_charging_power: 'Putere de încărcare',
   editor_charger_switch: 'Comutator EV Charger Charging',
   editor_current_limit: 'Limită curent EV Charger',
