@@ -1,6 +1,6 @@
 {
   "name": "mg4-urban-clima-card",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "type": "module",
   "description": "Dashboard card for the MG4 Urban Clima Home Assistant integration",
   "scripts": {

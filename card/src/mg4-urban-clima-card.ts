@@ -172,6 +172,13 @@ class Mg4UrbanClimaCard extends LitElement {
       const unit = selected.attributes.unit_of_measurement;
       return unit ? `${value}${unit === '%' ? '' : ` ${unit}`}` : value;
     };
+    const percentOf = (entityId?: string): string => {
+      const selected = selectedEntity(entityId);
+      if (!selected || selected.attributes.unit_of_measurement || !Number.isFinite(Number(selected.state))) {
+        return valueOf(entityId);
+      }
+      return `${selected.state} %`;
+    };
     const batteryRange = valueOf(this._config.battery_range);
     const socValue = Number(selectedEntity(this._config.battery_soc)?.state);
     const capacityValue = Number(selectedEntity(this._config.battery_capacity)?.state);
@@ -191,7 +198,8 @@ class Mg4UrbanClimaCard extends LitElement {
             etaTotalMinutes % 60 ? `${etaTotalMinutes % 60} min` : '',
           ].filter(Boolean).join(' ')
         : valueOf(this._config.charging_eta);
-    const chargingValue = [etaText, valueOf(this._config.charging_target)]
+    const isCharging = Number.isFinite(remainingMinutes) && remainingMinutes > 0;
+    const chargingValue = [etaText, percentOf(this._config.charging_target)]
       .filter(Boolean)
       .join(' → ');
     const chargingLimitEntity = selectedEntity(this._config.charging_limit);
@@ -219,6 +227,8 @@ class Mg4UrbanClimaCard extends LitElement {
       Number.isFinite(currentLimitMin) &&
       Number.isFinite(currentLimitMax) &&
       currentLimitMax > currentLimitMin;
+    const gridPower = Number(selectedEntity(this._config.grid_power)?.state);
+    const gridPowerClass = gridPower > 0 ? 'grid-import' : gridPower < 0 ? 'grid-export' : '';
     const chargingSwitch = selectedEntity(this._config.charger_switch);
     const chargingSwitchUnavailable =
       !chargingSwitch || ['unknown', 'unavailable'].includes(chargingSwitch.state);
@@ -245,13 +255,13 @@ class Mg4UrbanClimaCard extends LitElement {
                       : nothing}
                   </div>
                   <strong class="charge-value">
-                    ${valueOf(this._config.battery_soc)}
+                    ${percentOf(this._config.battery_soc)}
                     ${batteryRange ? html` <span class="charge-secondary">~ ${batteryRange}</span>` : nothing}
                   </strong>
                 </div>`
               : nothing}
             ${this._config.charging_eta
-              ? html`<div class="charge-row">
+              ? html`<div class="charge-row ${isCharging ? 'is-charging' : ''}">
                   <ha-icon class="charge-icon" icon="mdi:timer-sand" aria-hidden="true"></ha-icon>
                   <div class="charge-label">
                     <span>${t.charging} ~</span>
@@ -311,7 +321,7 @@ class Mg4UrbanClimaCard extends LitElement {
               ? html`<div class="charge-row">
                   <ha-icon class="charge-icon" icon="mdi:transmission-tower" aria-hidden="true"></ha-icon>
                   <span class="charge-label">${t.grid_power}</span>
-                  <strong class="charge-value">${valueOf(this._config.grid_power)}</strong>
+                  <strong class="charge-value ${gridPowerClass}">${valueOf(this._config.grid_power)}</strong>
                 </div>`
               : nothing}
           </div>
@@ -581,8 +591,8 @@ class Mg4UrbanClimaCard extends LitElement {
       display: flex;
       align-items: center;
       gap: 14px;
-      min-height: 56px;
-      padding: 6px 0;
+      min-height: 44px;
+      padding: 4px 0;
     }
     .charge-icon {
       flex: 0 0 26px;
@@ -590,7 +600,10 @@ class Mg4UrbanClimaCard extends LitElement {
       --mdc-icon-size: 26px;
     }
     .battery-icon,
-    .status-icon {
+    .status-icon,
+    .is-charging .charge-icon,
+    .is-charging .charge-value,
+    .is-charging .charge-label > span:first-child {
       color: var(--success-color, #43a047);
     }
     .charge-label {
@@ -612,6 +625,12 @@ class Mg4UrbanClimaCard extends LitElement {
       font-weight: 400;
     }
     .power-value {
+      color: var(--success-color, #43a047);
+    }
+    .grid-import {
+      color: var(--error-color, #db4437);
+    }
+    .grid-export {
       color: var(--success-color, #43a047);
     }
     .charge-toggle {
