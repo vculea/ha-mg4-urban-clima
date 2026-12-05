@@ -15,13 +15,12 @@ from homeassistant.helpers.typing import ConfigType
 from .const import (
     CARD_FILENAME,
     CARD_URL,
-    CONF_EXTERIOR_TEMPERATURE,
     DOMAIN,
     PLATFORMS,
     VERSION,
 )
 from .controller import ClimateController
-from .discovery import discover_car
+from .discovery import repair_entities
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -54,23 +53,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             registry.async_remove(entity_id)
     # Options (edited later) override the data given at creation.
     config = {**entry.data, **entry.options}
-    if not config.get(CONF_EXTERIOR_TEMPERATURE):
-        probe = next(
-            (
-                entity_id
-                for entity_id in (
-                    config.get("lock_entity"),
-                    config.get("climate"),
-                    config.get("temperature_entity"),
-                    config.get("refresh_button"),
-                )
-                if entity_id
-            ),
-            None,
+    if repaired := repair_entities(hass, config):
+        config.update(repaired)
+        hass.config_entries.async_update_entry(
+            entry, options={**entry.options, **repaired}
         )
-        discovered = discover_car(hass, probe)
-        if exterior := discovered.get(CONF_EXTERIOR_TEMPERATURE):
-            config[CONF_EXTERIOR_TEMPERATURE] = exterior
 
     controller = ClimateController(hass, entry, config)
     hass.data[DOMAIN][entry.entry_id] = controller

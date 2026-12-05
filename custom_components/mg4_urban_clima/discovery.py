@@ -30,6 +30,8 @@ from .const import (
     CONF_EXTERIOR_TEMPERATURE,
 )
 
+MG_SAIC_DOMAIN = "mg_saic"
+
 # (domain, unique-id suffixes, translation keys, entity-id suffixes)
 _RULES: dict[str, tuple[str, tuple[str, ...], tuple[str, ...], tuple[str, ...]]] = {
     CONF_REFRESH_BUTTON: (
@@ -143,9 +145,32 @@ def _find(
     return None
 
 
+def _only_car(hass: HomeAssistant) -> list[er.RegistryEntry]:
+    """Entities of the MG SAIC car, when there is exactly one."""
+    registry = er.async_get(hass)
+    cars: dict[str, list[er.RegistryEntry]] = {}
+    for entry in registry.entities.values():
+        if entry.platform == MG_SAIC_DOMAIN and not entry.disabled_by:
+            cars.setdefault(entry.device_id or entry.config_entry_id or "", []).append(
+                entry
+            )
+    return next(iter(cars.values())) if len(cars) == 1 else []
+
+
+def _exists(hass: HomeAssistant, entity_id: str) -> bool:
+    return (
+        er.async_get(hass).async_get(entity_id) is not None
+        or hass.states.get(entity_id) is not None
+    )
+
+
 def discover_car(hass: HomeAssistant, entity_id: str | None) -> dict[str, Any]:
-    """Every entity found next to ``entity_id``; missing ones are left out."""
-    pool = _siblings(hass, entity_id)
+    """Every entity found next to ``entity_id``; missing ones are left out.
+
+    When ``entity_id`` is unknown (MG SAIC renamed its entities) the car is
+    the only one MG SAIC has, if it has just one.
+    """
+    pool = _siblings(hass, entity_id) or _only_car(hass)
     found: dict[str, Any] = {}
     for key, (domain, uids, tkeys, ids) in _RULES.items():
         if entity := _find(pool, domain, uids, tkeys, ids):
@@ -163,3 +188,35 @@ def discover_car(hass: HomeAssistant, entity_id: str | None) -> dict[str, Any]:
     if doors:
         found[CONF_DOORS] = sorted(doors)
     return found
+
+
+def repair_entities(hass: HomeAssistant, config: dict[str, Any]) -> dict[str, Any]:
+    """Replacements for configured entities that MG SAIC no longer has.
+
+    MG SAIC renames its entities between versions, so the ones stored in the
+    config can point at nothing. They are found again from the end of their id
+    (the rules above), next to any configured entity that still exists. Entities
+    the user left empty stay empty, except the exterior temperature, which
+    older versions did not ask for.
+    """
+    probe = next(
+        (
+            entity_id
+            for key in _RULES
+            if (entity_id := config.get(key)) and _exists(hass, entity_id)
+        ),
+        None,
+    )
+    found = discover_car(hass, probe)
+    changes: dict[str, Any] = {}
+    for key, value in found.items():
+        current = config.get(key)
+        if key == CONF_EXTERIOR_TEMPERATURE:
+            stale = not current or not _exists(hass, current)
+        elif key == CONF_DOORS:
+            stale = bool(current) and not all(_exists(hass, door) for door in current)
+        else:
+            stale = bool(current) and not _exists(hass, current)
+        if stale:
+            changes[key] = value
+    return changes

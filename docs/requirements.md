@@ -36,4 +36,5 @@ Ce a cerut proprietarul pentru MG4 Urban Clima. Detaliile și limitările sunt �
 - Fiecare programare săptămânală poate fi dezactivată și reactivată individual, fără a fi ștearsă; când este dezactivată, pornirile ei viitoare nu se execută.
 - Dacă o programare începe în timpul unei sesiuni, noua temperatură se aplică după ciclul curent, dacă limitele și verificările de siguranță permit.
 - Notificările sunt notificări persistente Home Assistant.
+- Dacă MG SAIC redenumește entitățile mașinii (de exemplu la o versiune nouă), integrarea le regăsește automat după finalul numelui (de exemplu „_interior_temperature”), la pornire și la deschiderea setărilor, fără a atinge entitățile care există încă sau pe cele lăsate goale de utilizator.
 - Testarea pe mașină doar cu acord separat explicit.

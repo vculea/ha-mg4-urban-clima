@@ -25,7 +25,7 @@ from custom_components.mg4_urban_clima.const import (
     CONF_EXTERIOR_TEMPERATURE,
     DOMAIN,
 )
-from custom_components.mg4_urban_clima.discovery import discover_car
+from custom_components.mg4_urban_clima.discovery import discover_car, repair_entities
 
 from .conftest import ENTRY_DATA, Car, controller_of, setup_entry
 
@@ -100,6 +100,38 @@ async def test_discovery_finds_the_cars_entities_from_one_of_them(hass):
 
 async def test_discovery_of_an_unknown_entity_finds_nothing(hass):
     assert discover_car(hass, "sensor.nowhere") == {}
+
+
+async def test_entities_renamed_by_mg_saic_are_found_again_from_their_ending(hass):
+    ids = _register_mg_car(hass)
+    stale = {
+        CONF_REFRESH_BUTTON: "button.old_car_update_vehicle_data",
+        CONF_CLIMATE: "climate.old_car_climate",
+        CONF_FRESHNESS: "sensor.old_car_charging_data_freshness",
+        CONF_REFRESHING: None,
+        CONF_DOORS: ["binary_sensor.old_car_door_front_left"],
+    }
+
+    repaired = repair_entities(hass, stale)
+
+    assert repaired[CONF_REFRESH_BUTTON] == ids["living_room_mg_update_vehicle_data"]
+    assert repaired[CONF_CLIMATE] == ids["living_room_mg_climate"]
+    assert repaired[CONF_FRESHNESS] == ids["living_room_mg_data_freshness"]
+    assert len(repaired[CONF_DOORS]) == 4
+    assert CONF_REFRESHING not in repaired
+    assert CONF_PLUG not in repaired
+
+
+async def test_entities_that_still_exist_are_not_replaced(hass):
+    ids = _register_mg_car(hass)
+    current = {
+        CONF_CLIMATE: ids["living_room_mg_climate"],
+        CONF_LOCK: "lock.chosen_by_the_user",
+    }
+    hass.states.async_set("lock.chosen_by_the_user", "locked")
+
+    assert CONF_LOCK not in repair_entities(hass, current)
+    assert CONF_CLIMATE not in repair_entities(hass, current)
 
 
 async def test_config_flow_creates_an_entry_from_the_reviewed_entities(
