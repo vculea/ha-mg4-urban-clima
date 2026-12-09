@@ -1,0 +1,14 @@
+{
+	"mcpServers": {
+		"mg4-urban-clima-ha": {
+			"type": "stdio",
+			"command": "C:\\Curs\\ha-mg4-urban-clima\\mcp_server\\.venv\\Scripts\\python.exe",
+			"args": [
+				"C:\\Curs\\ha-mg4-urban-clima\\mcp_server\\server.py"
+			],
+			"tools": [
+				"*"
+			]
+		}
+	}
+}
