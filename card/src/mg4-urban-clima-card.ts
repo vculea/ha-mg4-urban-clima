@@ -23,6 +23,7 @@ interface CardConfig {
   charger_switch?: string;
   current_limit?: string;
   grid_power?: string;
+  refresh_button?: string;
 }
 
 interface HassEntity {
@@ -79,6 +80,7 @@ function inferCardConfig(hass: Hass | undefined, entity?: string): CardConfig {
     charger_switch: find('switch', ['charger charging', 'charging switch', 'charge switch']),
     current_limit: find('number', ['charger current', 'current limit', 'charging current']),
     grid_power: find('sensor', ['retea power', 'grid power', 'network power', 'power grid']),
+        refresh_button: find('button', ['update_vehicle_data', 'update vehicle data']),
   };
 }
 
@@ -243,6 +245,14 @@ class Mg4UrbanClimaCard extends LitElement {
 
     return html`<ha-card .header=${this._config.title ?? t.card_name}>
       <div class="content">
+        ${this._config.refresh_button
+          ? html`<div class="refresh-row">
+              <button class="refresh-button" ?disabled=${this._busy} @click=${this._refreshCarData}>
+                <ha-icon icon="mdi:refresh" aria-hidden="true"></ha-icon>
+                <span>${t.refresh_data}</span>
+              </button>
+            </div>`
+          : nothing}
         <details class="panel" open>
           <summary class="panel-heading">
             <ha-icon class="panel-icon" icon="mdi:ev-station" aria-hidden="true"></ha-icon>
@@ -254,7 +264,8 @@ class Mg4UrbanClimaCard extends LitElement {
               ? html`<div class="detail">${t.charging_empty}</div>`
               : nothing}
             ${this._config.battery_soc || this._config.battery_capacity || this._config.battery_range
-              ? html`<div class="charge-row">
+              ? html`<div class="charge-row clickable"
+                  @click=${(e: Event) => this._moreInfo(e, this._config.battery_soc ?? this._config.battery_capacity ?? this._config.battery_range)}>
                   <ha-icon class="charge-icon battery-icon" icon="mdi:battery" aria-hidden="true"></ha-icon>
                   <div class="charge-label">
                     <span>${t.battery}</span>
@@ -269,7 +280,8 @@ class Mg4UrbanClimaCard extends LitElement {
                 </div>`
               : nothing}
             ${this._config.charging_eta
-              ? html`<div class="charge-row ${isCharging ? 'is-charging' : ''}">
+              ? html`<div class="charge-row clickable ${isCharging ? 'is-charging' : ''}"
+                  @click=${(e: Event) => this._moreInfo(e, this._config.charging_eta)}>
                   <ha-icon class="charge-icon" icon="mdi:timer-sand" aria-hidden="true"></ha-icon>
                   <div class="charge-label">
                     <span>${t.charging} ~</span>
@@ -283,7 +295,8 @@ class Mg4UrbanClimaCard extends LitElement {
                 </div>`
               : nothing}
             ${this._config.charging_status || this._config.charging_power
-              ? html`<div class="charge-row">
+              ? html`<div class="charge-row clickable"
+                  @click=${(e: Event) => this._moreInfo(e, this._config.charging_power ?? this._config.charging_status)}>
                   <ha-icon class="charge-icon status-icon" icon="mdi:ev-station" aria-hidden="true"></ha-icon>
                   <div class="charge-label">
                     <span>${t.status_label}</span>
@@ -297,7 +310,8 @@ class Mg4UrbanClimaCard extends LitElement {
                 </div>`
               : nothing}
             ${this._config.charger_switch
-              ? html`<div class="charge-row">
+              ? html`<div class="charge-row clickable"
+                  @click=${(e: Event) => this._moreInfo(e, this._config.charger_switch)}>
                   <ha-icon class="charge-icon" icon="mdi:power-plug" aria-hidden="true"></ha-icon>
                   <span class="charge-label">${t.charger_charging}</span>
                   <input class="charge-toggle" type="checkbox" role="switch"
@@ -311,7 +325,8 @@ class Mg4UrbanClimaCard extends LitElement {
                 </div>`
               : nothing}
             ${this._config.current_limit
-              ? html`<div class="charge-row">
+              ? html`<div class="charge-row clickable"
+                  @click=${(e: Event) => this._moreInfo(e, this._config.current_limit)}>
                   <ha-icon class="charge-icon" icon="mdi:current-ac" aria-hidden="true"></ha-icon>
                   <span class="charge-label">${t.current_limit}</span>
                   ${currentLimitEntity && hasCurrentLimitRange
@@ -330,7 +345,8 @@ class Mg4UrbanClimaCard extends LitElement {
                 </div>`
               : nothing}
             ${this._config.grid_power
-              ? html`<div class="charge-row">
+              ? html`<div class="charge-row clickable"
+                  @click=${(e: Event) => this._moreInfo(e, this._config.grid_power)}>
                   <ha-icon class="charge-icon" icon="mdi:transmission-tower" aria-hidden="true"></ha-icon>
                   <span class="charge-label">${t.grid_power}</span>
                   <strong class="charge-value ${gridPowerClass}">${valueOf(this._config.grid_power)}</strong>
@@ -471,6 +487,18 @@ class Mg4UrbanClimaCard extends LitElement {
     return html`<ha-card><div class="content">${text}</div></ha-card>`;
   }
 
+  private _moreInfo(event: Event, entityId?: string): void {
+    // The switch and the slider keep their own behaviour.
+    if (!entityId || (event.target as HTMLElement).closest('input')) return;
+    this.dispatchEvent(
+      new CustomEvent('hass-more-info', { detail: { entityId }, bubbles: true, composed: true }),
+    );
+  }
+
+  private async _refreshCarData(): Promise<void> {
+    await this._callEntity('button', 'press', this._config.refresh_button ?? '');
+  }
+
   private async _cancel(): Promise<void> {
     await this._call('cancel', {});
   }
@@ -605,6 +633,9 @@ class Mg4UrbanClimaCard extends LitElement {
       gap: 14px;
       min-height: 44px;
       padding: 4px 0;
+    }
+    .charge-row.clickable {
+      cursor: pointer;
     }
     .charge-icon {
       flex: 0 0 26px;
@@ -768,6 +799,19 @@ class Mg4UrbanClimaCard extends LitElement {
     }
     .add {
       color: var(--primary-color);
+    }
+    .refresh-row {
+      display: flex;
+      justify-content: flex-end;
+    }
+    .refresh-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--primary-color);
+    }
+    .refresh-button ha-icon {
+      --mdc-icon-size: 20px;
     }
     .icon-button {
       display: inline-flex;
@@ -969,6 +1013,7 @@ class Mg4UrbanClimaCardEditor extends LitElement {
       charger_switch: t.editor_charger_switch,
       current_limit: t.editor_current_limit,
       grid_power: t.editor_grid_power,
+      refresh_button: t.editor_refresh_button,
     };
     const schema = [
       {
@@ -988,6 +1033,7 @@ class Mg4UrbanClimaCardEditor extends LitElement {
       { name: 'charger_switch', selector: { entity: { filter: { domain: 'switch' } } } },
       { name: 'current_limit', selector: { entity: { filter: { domain: 'number' } } } },
       { name: 'grid_power', selector: { entity: { filter: { domain: 'sensor' } } } },
+      { name: 'refresh_button', selector: { entity: { filter: { domain: 'button' } } } },
     ];
     return html`<ha-form
       .hass=${this.hass}

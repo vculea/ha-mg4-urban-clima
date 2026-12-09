@@ -37,4 +37,6 @@ Ce a cerut proprietarul pentru MG4 Urban Clima. Detaliile și limitările sunt �
 - Dacă o programare începe în timpul unei sesiuni, noua temperatură se aplică după ciclul curent, dacă limitele și verificările de siguranță permit.
 - Notificările sunt notificări persistente Home Assistant.
 - Dacă MG SAIC redenumește entitățile mașinii (de exemplu la o versiune nouă), integrarea le regăsește automat după finalul numelui (de exemplu „_interior_temperature”), la pornire și la deschiderea setărilor, fără a atinge entitățile care există încă sau pe cele lăsate goale de utilizator.
+- La apăsarea unui rând din secțiunea de încărcare (baterie, timp de încărcare, stare/putere, întrerupătorul încărcătorului, limita de curent, putere rețea), cardul deschide fereastra Home Assistant a entității respective, cu istoricul ei; comutatorul și cursorul își păstrează comportamentul.
+- Cardul are un buton „Actualizează datele mașinii” care apasă butonul MG SAIC de actualizare a datelor vehiculului, ca datele afișate să fie reîmprospătate la cerere; butonul este găsit automat și poate fi ales din configuratorul cardului.
 - Testarea pe mașină doar cu acord separat explicit.

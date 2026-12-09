@@ -57,6 +57,8 @@ interface Strings {
   editor_charger_switch: string;
   editor_current_limit: string;
   editor_grid_power: string;
+  refresh_data: string;
+  editor_refresh_button: string;
 }
 
 const en: Strings = {
@@ -122,6 +124,8 @@ const en: Strings = {
   editor_charger_switch: 'EV Charger Charging switch',
   editor_current_limit: 'EV Charger Current limit',
   editor_grid_power: 'EM4 Retea Power',
+  refresh_data: 'Update car data',
+  editor_refresh_button: 'Update vehicle data button',
 };
 
 const ro: Strings = {
@@ -187,6 +191,8 @@ const ro: Strings = {
   editor_charger_switch: 'Comutator EV Charger Charging',
   editor_current_limit: 'Limită curent EV Charger',
   editor_grid_power: 'EM4 Retea Power',
+  refresh_data: 'Actualizează datele mașinii',
+  editor_refresh_button: 'Buton actualizare date vehicul',
 };
 
 const LANGUAGES: Record<string, Strings> = { en, ro };
