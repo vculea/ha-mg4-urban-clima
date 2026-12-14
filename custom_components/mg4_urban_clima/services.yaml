@@ -40,6 +40,16 @@ save_weekly_schedule:
           step: 0.5
           unit_of_measurement: °C
           mode: box
+    front_defrost:
+      name: Front defrost
+      description: Start the front defrost instead of the air conditioning. It runs at the car's own 22 °C and ends when the temperature is reached.
+      selector:
+        boolean:
+    rear_heater:
+      name: Rear window and mirrors heating
+      description: Also switch on the rear window and mirrors heating at the start.
+      selector:
+        boolean:
 
 delete_weekly_schedule:
   name: Delete weekly schedule

@@ -21,8 +21,10 @@ from custom_components.mg4_urban_clima.const import (
     CONF_DOORS,
     CONF_ERROR_EVENT,
     CONF_FRESHNESS,
+    CONF_FRONT_DEFROST,
     CONF_LOCK,
     CONF_PLUG,
+    CONF_REAR_DEFROST,
     CONF_REFRESH_BUTTON,
     CONF_REFRESHING,
     CONF_SOC,
@@ -39,6 +41,9 @@ TEMPERATURE = "sensor.mg_interior_temperature"
 EXTERIOR_TEMPERATURE = "sensor.mg_exterior_temperature"
 TARGET_NUMBER = "number.mg_climate_target_temperature"
 AC = "switch.mg_air_conditioning"
+FRONT_DEFROST = "switch.mg_front_defrost"
+REAR_DEFROST = "switch.mg_rear_window_defrost"
+DEFROST_ENTITIES = {CONF_FRONT_DEFROST: FRONT_DEFROST, CONF_REAR_DEFROST: REAR_DEFROST}
 FRESHNESS = "sensor.mg_data_freshness"
 REFRESHING = "binary_sensor.mg_data_refresh"
 SOC = "sensor.mg_state_of_charge"
@@ -100,6 +105,8 @@ class Car:
         self.locked = True
         self.doors_open = False
         self.ac_on = False
+        self.defrost_on = False
+        self.rear_on = False
         # What a refresh does: "live", "cached" (old data) or "none" (nothing).
         self.refresh = "live"
         # What a start does: "accept", "refuse" (error event) or "ignore".
@@ -135,6 +142,8 @@ class Car:
         for door in DOORS:
             states.async_set(door, "on" if self.doors_open else "off")
         states.async_set(AC, "on" if self.ac_on else "off")
+        states.async_set(FRONT_DEFROST, "on" if self.defrost_on else "off")
+        states.async_set(REAR_DEFROST, "on" if self.rear_on else "off")
         if states.get(TARGET_NUMBER) is None:
             states.async_set(TARGET_NUMBER, "21")
         if states.get(ERRORS) is None:
@@ -154,14 +163,15 @@ class Car:
             await getattr(own, f"async_{call.service}")()
             return
         self.log.append((entity_id, call.service, None))
+        flag = {AC: "ac_on", FRONT_DEFROST: "defrost_on", REAR_DEFROST: "rear_on"}[entity_id]
         if call.service == "turn_off":
-            self.ac_on = False
+            setattr(self, flag, False)
         elif self.on_start == "accept":
-            self.ac_on = True
+            setattr(self, flag, True)
         elif self.on_start == "refuse":
             self._errors += 1
             self.hass.states.async_set(ERRORS, f"2026-01-01T00:00:0{self._errors}")
-        self.hass.states.async_set(AC, "on" if self.ac_on else "off")
+        self.hass.states.async_set(entity_id, "on" if getattr(self, flag) else "off")
 
     async def _number(self, call: ServiceCall) -> None:
         entity_id = call.data["entity_id"]

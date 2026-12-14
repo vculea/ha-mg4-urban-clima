@@ -17,6 +17,10 @@ interface Strings {
   editor_title: string;
   weekly_title: string;
   weekly_empty: string;
+  schedule_options: string;
+  front_defrost: string;
+  front_defrost_hint: string;
+  rear_heater: string;
   add_schedule: string;
   edit_schedule: string;
   delete_schedule: string;
@@ -84,6 +88,10 @@ const en: Strings = {
   editor_title: 'Title',
   weekly_title: 'Weekly schedules',
   weekly_empty: 'No weekly schedules yet.',
+  schedule_options: 'Also start',
+  front_defrost: 'Front defrost',
+  front_defrost_hint: 'Runs at the car\'s own 22 °C instead of the air conditioning, and only when the car is colder than the temperature.',
+  rear_heater: 'Rear window and mirrors',
   add_schedule: 'Add schedule',
   edit_schedule: 'Edit',
   delete_schedule: 'Delete',
@@ -151,6 +159,10 @@ const ro: Strings = {
   editor_title: 'Titlu',
   weekly_title: 'Programări săptămânale',
   weekly_empty: 'Nu există programări săptămânale.',
+  schedule_options: 'Pornește și',
+  front_defrost: 'Dezaburire față',
+  front_defrost_hint: 'Rulează la cei 22 °C ai mașinii, în locul aerului condiționat, și doar când mașina este mai rece decât temperatura.',
+  rear_heater: 'Lunetă și oglinzi',
   add_schedule: 'Adaugă programare',
   edit_schedule: 'Editează',
   delete_schedule: 'Șterge',

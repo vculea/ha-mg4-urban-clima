@@ -20,8 +20,10 @@ from .const import (
     CONF_DOORS,
     CONF_ERROR_EVENT,
     CONF_FRESHNESS,
+    CONF_FRONT_DEFROST,
     CONF_LOCK,
     CONF_PLUG,
+    CONF_REAR_DEFROST,
     CONF_REFRESH_BUTTON,
     CONF_REFRESHING,
     CONF_SOC,
@@ -60,6 +62,18 @@ _RULES: dict[str, tuple[str, tuple[str, ...], tuple[str, ...], tuple[str, ...]]]
         ("_climate_target_temperature",),
     ),
     CONF_AC_SWITCH: ("switch", ("_ac_switch",), (), ("_air_conditioning",)),
+    CONF_FRONT_DEFROST: (
+        "switch",
+        ("_front_defrost_switch",),
+        (),
+        ("_front_defrost",),
+    ),
+    CONF_REAR_DEFROST: (
+        "switch",
+        ("_rear_window_defrost_switch",),
+        (),
+        ("_rear_window_defrost",),
+    ),
     CONF_FRESHNESS: (
         "sensor",
         ("_data_freshness",),
@@ -87,6 +101,9 @@ _RULES: dict[str, tuple[str, tuple[str, ...], tuple[str, ...], tuple[str, ...]]]
         ("_command_errors",),
     ),
 }
+
+# Optional entities that earlier versions did not store.
+_ADDED_LATER = (CONF_EXTERIOR_TEMPERATURE, CONF_FRONT_DEFROST, CONF_REAR_DEFROST)
 
 _DOOR_UID_SUFFIXES = (
     "_driverDoor_binary_sensor",
@@ -196,8 +213,8 @@ def repair_entities(hass: HomeAssistant, config: dict[str, Any]) -> dict[str, An
     MG SAIC renames its entities between versions, so the ones stored in the
     config can point at nothing. They are found again from the end of their id
     (the rules above), next to any configured entity that still exists. Entities
-    the user left empty stay empty, except the exterior temperature, which
-    older versions did not ask for.
+    the user left empty stay empty, except the exterior temperature and the
+    two defrost switches, which older versions did not ask for.
     """
     probe = next(
         (
@@ -211,7 +228,7 @@ def repair_entities(hass: HomeAssistant, config: dict[str, Any]) -> dict[str, An
     changes: dict[str, Any] = {}
     for key, value in found.items():
         current = config.get(key)
-        if key == CONF_EXTERIOR_TEMPERATURE:
+        if key in _ADDED_LATER:
             stale = not current or not _exists(hass, current)
         elif key == CONF_DOORS:
             stale = bool(current) and not all(_exists(hass, door) for door in current)

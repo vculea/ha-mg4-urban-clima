@@ -28,9 +28,13 @@
           "plug_entity": "Conector încărcare conectat",
           "lock_entity": "Încuietoare",
           "door_entities": "Uși",
-          "error_event": "Erori comenzi"
+          "error_event": "Erori comenzi",
+          "front_defrost_switch": "Comutator dezaburire față",
+          "rear_defrost_switch": "Comutator încălzire lunetă și oglinzi"
         },
         "data_description": {
+          "front_defrost_switch": "Opțional. Necesar pentru programările care pornesc dezaburirea față; dacă o pornește altcineva, este tratată ca fiind control local.",
+          "rear_defrost_switch": "Opțional. Necesar pentru programările care încălzesc și luneta și oglinzile.",
           "refreshing_entity": "Opțional. Fără ea se folosesc doar prospețimea și marcajul de timp al temperaturii.",
           "plug_entity": "Opțional. Fără ea mașina este considerată mereu neconectată, deci pragul minim de baterie se aplică mereu.",
           "door_entities": "Toate cele patru uși."
@@ -62,6 +66,8 @@
           "lock_entity": "Încuietoare",
           "door_entities": "Uși",
           "error_event": "Erori comenzi",
+          "front_defrost_switch": "Comutator dezaburire față",
+          "rear_defrost_switch": "Comutator încălzire lunetă și oglinzi",
           "max_starts": "Număr maxim de porniri per sesiune",
           "min_battery": "Baterie minimă când nu este conectată",
           "max_session_minutes": "Durata maximă a sesiunii",
@@ -69,7 +75,7 @@
           "refresh_timeout_seconds": "Așteptare per încercare de actualizare"
         },
         "data_description": {
-          "max_starts": "Mașina acceptă doar câteva comenzi la distanță între pornirile cu cheia, iar oprirea consumă și ea una. Două lasă loc pentru oprire.",
+          "max_starts": "Mașina acceptă doar câteva comenzi la distanță între pornirile cu cheia, iar oprirea consumă și ea una. Două lasă loc pentru oprire. Încălzirea lunetei consumă și ea una.",
           "max_session_minutes": "Un plafon, nu o garanție că mașina acceptă comenzi atât timp."
         }
       }
@@ -102,7 +108,15 @@
         "schedule_id": { "name": "ID programare", "description": "ID-ul programării existente pentru editare." },
         "time": { "name": "Ora", "description": "Ora locală în format HH:MM." },
         "days": { "name": "Zilele săptămânii", "description": "Luni 0 până duminică 6." },
-        "temperature": { "name": "Temperatură" }
+        "temperature": { "name": "Temperatură" },
+        "front_defrost": {
+          "name": "Dezaburire față",
+          "description": "Pornește dezaburirea față în loc de aerul condiționat. Rulează la cei 22 °C ai mașinii și se oprește când se atinge temperatura."
+        },
+        "rear_heater": {
+          "name": "Încălzire lunetă și oglinzi",
+          "description": "Pornește la început și încălzirea lunetei și a oglinzilor."
+        }
       }
     },
     "delete_weekly_schedule": {
@@ -127,6 +141,9 @@
     "weekly_days": { "message": "Selectează cel puțin o zi validă." },
     "weekly_temperature": { "message": "Temperatura nu respectă pasul permis de mașină." },
     "weekly_not_found": { "message": "Programarea nu mai există." },
+    "weekly_option_unavailable": {
+      "message": "Configurează comutatoarele de dezaburire față și de lunetă în opțiunile integrării înainte să le folosești într-o programare."
+    },
     "weekly_conflict": {
       "message": "Există deja o programare la această oră într-una dintre zilele selectate."
     }

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "mg4_urban_clima"
-VERSION = "0.1.20"
+VERSION = "0.1.21"
 
 PLATFORMS = ["sensor"]
 
@@ -17,6 +17,8 @@ CONF_TEMPERATURE = "temperature_entity"
 CONF_EXTERIOR_TEMPERATURE = "exterior_temperature_entity"
 CONF_TARGET_NUMBER = "target_number"
 CONF_AC_SWITCH = "ac_switch"
+CONF_FRONT_DEFROST = "front_defrost_switch"
+CONF_REAR_DEFROST = "rear_defrost_switch"
 CONF_FRESHNESS = "freshness_entity"
 CONF_REFRESHING = "refreshing_entity"
 CONF_SOC = "soc_entity"

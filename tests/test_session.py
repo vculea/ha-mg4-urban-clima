@@ -51,6 +51,12 @@ def test_already_at_target_does_not_start():
     assert (d.action, d.result) == (FINISH, RESULT_ALREADY_AT_TARGET)
 
 
+def test_a_heat_only_run_leaves_a_car_warmer_than_the_target_alone():
+    d = decide(snap(temperature=30), 21, mode=None, min_battery=20, heat_only=True)
+    assert (d.action, d.result) == (FINISH, RESULT_ALREADY_AT_TARGET)
+    assert decide(snap(temperature=15), 21, mode=None, min_battery=20, heat_only=True).mode == HEAT
+
+
 def test_a_run_that_overshoots_ends_instead_of_switching_mode():
     d = decide(snap(temperature=25.0), 21, mode=HEAT, min_battery=20)
     assert d.action == FINISH

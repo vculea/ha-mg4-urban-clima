@@ -13,6 +13,8 @@ from homeassistant.helpers import config_validation as cv, entity_platform
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
+    CONF_FRONT_DEFROST,
+    CONF_REAR_DEFROST,
     DOMAIN,
     SERVICE_CANCEL,
     STATES,
@@ -36,6 +38,8 @@ async def async_setup_entry(
             vol.Required("days"): [vol.All(vol.Coerce(int), vol.Range(min=0, max=6))],
             vol.Required("temperature"): vol.Coerce(float),
             vol.Optional("schedule_id"): str,
+            vol.Optional("front_defrost"): cv.boolean,
+            vol.Optional("rear_heater"): cv.boolean,
         },
         "async_save_weekly_schedule",
     )
@@ -85,15 +89,25 @@ class SessionSensor(ControllerEntity, SensorEntity):
             "exterior_temperature": c.exterior_temperature,
             "weekly_schedules": c.weekly_schedules,
             "pending_temperature": c._pending_target,
+            "front_defrost_available": bool(c._entity(CONF_FRONT_DEFROST)),
+            "rear_heater_available": bool(c._entity(CONF_REAR_DEFROST)),
         }
 
     async def async_cancel(self) -> None:
         await self.controller.async_cancel()
 
     async def async_save_weekly_schedule(
-        self, time: str, days: list[int], temperature: float, schedule_id: str | None = None
+        self,
+        time: str,
+        days: list[int],
+        temperature: float,
+        schedule_id: str | None = None,
+        front_defrost: bool | None = None,
+        rear_heater: bool | None = None,
     ) -> None:
-        await self.controller.async_save_weekly(time, days, temperature, schedule_id)
+        await self.controller.async_save_weekly(
+            time, days, temperature, schedule_id, front_defrost, rear_heater
+        )
 
     async def async_delete_weekly_schedule(self, schedule_id: str) -> None:
         await self.controller.async_delete_weekly(schedule_id)

@@ -33,7 +33,10 @@ from custom_components.mg4_urban_clima.const import (
 
 from .conftest import (
     AC,
+    DEFROST_ENTITIES,
     EXTERIOR_TEMPERATURE,
+    FRONT_DEFROST,
+    REAR_DEFROST,
     TEMPERATURE,
     TARGET_NUMBER,
     Car,
@@ -47,11 +50,13 @@ TARGET = 22.0
 LEAD = 300
 
 
-async def schedule_and_start(hass, freezer, controller, target=TARGET) -> None:
+async def schedule_and_start(hass, freezer, controller, target=TARGET, **options) -> None:
     """Schedule a weekly occurrence and let its start time arrive."""
     start = (dt_util.utcnow() + timedelta(seconds=LEAD)).replace(second=0, microsecond=0)
     local = dt_util.as_local(start)
-    await controller.async_save_weekly(local.strftime("%H:%M"), [local.weekday()], target)
+    await controller.async_save_weekly(
+        local.strftime("%H:%M"), [local.weekday()], target, **options
+    )
     await advance(hass, freezer, (start - dt_util.utcnow()).total_seconds())
 
 
@@ -307,6 +312,95 @@ async def test_cancelling_a_run_stops_owned_climate(hass, freezer, car, rig):
     assert len(rig.weekly_schedules) == 1
     assert rig.state == STATE_IDLE
     assert car.commands() == commands + [(AC, "turn_off", None)]
+
+
+# --- front defrost and rear window heating -------------------------------------
+
+
+@pytest.fixture
+async def defrost_rig(hass: HomeAssistant, car: Car):
+    entry = await setup_entry(hass, DEFROST_ENTITIES)
+    return controller_of(hass, entry)
+
+
+async def test_front_defrost_replaces_the_ac_and_leaves_the_target_number_alone(
+    hass, freezer, car, defrost_rig
+):
+    await schedule_and_start(hass, freezer, defrost_rig, front_defrost=True)
+
+    assert defrost_rig.state == STATE_RUNNING
+    assert car.commands() == [(FRONT_DEFROST, "turn_on", None)]
+
+
+async def test_front_defrost_is_stopped_when_the_target_is_reached_while_it_still_runs(
+    hass, freezer, car, defrost_rig
+):
+    await schedule_and_start(hass, freezer, defrost_rig, front_defrost=True)
+    car.temperature = 23.0
+    await end_of_cycle(hass, freezer)
+
+    assert defrost_rig.test_result == RESULT_TARGET_REACHED
+    assert car.commands() == [(FRONT_DEFROST, "turn_on", None), (FRONT_DEFROST, "turn_off", None)]
+
+
+async def test_front_defrost_is_not_started_in_a_car_already_warmer_than_the_target(
+    hass, freezer, car, defrost_rig
+):
+    car.temperature = 25.0
+    await schedule_and_start(hass, freezer, defrost_rig, front_defrost=True)
+
+    assert defrost_rig.test_result == RESULT_ALREADY_AT_TARGET
+    assert car.commands() == []
+
+
+async def test_a_front_defrost_started_by_someone_else_is_not_touched(
+    hass, freezer, car, defrost_rig
+):
+    car.defrost_on = True
+    car.publish()
+    await schedule_and_start(hass, freezer, defrost_rig)
+
+    assert defrost_rig.test_result == RESULT_MANUAL_CONTROL
+    assert car.commands() == []
+
+
+async def test_rear_heater_goes_first_counts_as_a_start_and_is_not_repeated(
+    hass, freezer, car, defrost_rig
+):
+    await schedule_and_start(hass, freezer, defrost_rig, rear_heater=True)
+
+    assert car.commands() == [
+        (REAR_DEFROST, "turn_on", None),
+        (TARGET_NUMBER, "set_value", TARGET),
+        (AC, "turn_on", None),
+    ]
+    assert defrost_rig.starts == 2
+
+    car.ac_on = False
+    await end_of_cycle(hass, freezer)
+
+    assert defrost_rig.test_result == RESULT_MAX_STARTS
+    assert len(car.commands()) == 3  # no second rear command, no second start
+
+
+async def test_a_refused_rear_heater_ends_the_session_before_the_climate_starts(
+    hass, freezer, car, defrost_rig
+):
+    car.on_start = "refuse"
+    await schedule_and_start(hass, freezer, defrost_rig, rear_heater=True)
+    await settle(hass)
+
+    assert defrost_rig.test_result == RESULT_COMMAND_REFUSED
+    assert car.commands() == [(REAR_DEFROST, "turn_on", None)]
+
+
+async def test_the_rear_heater_needs_room_for_both_commands(hass, freezer, car):
+    entry = await setup_entry(hass, DEFROST_ENTITIES, options={"max_starts": 1})
+    rig = controller_of(hass, entry)
+    await schedule_and_start(hass, freezer, rig, rear_heater=True)
+
+    assert rig.test_result == RESULT_MAX_STARTS
+    assert car.commands() == []
 
 
 # --- Home Assistant restarts ---------------------------------------------------

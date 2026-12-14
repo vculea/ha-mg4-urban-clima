@@ -41,11 +41,13 @@ from .const import (
     CONF_ERROR_EVENT,
     CONF_EXTERIOR_TEMPERATURE,
     CONF_FRESHNESS,
+    CONF_FRONT_DEFROST,
     CONF_LOCK,
     CONF_MAX_SESSION_MINUTES,
     CONF_MAX_STARTS,
     CONF_MIN_BATTERY,
     CONF_PLUG,
+    CONF_REAR_DEFROST,
     CONF_REFRESH_ATTEMPTS,
     CONF_REFRESH_BUTTON,
     CONF_REFRESH_TIMEOUT,
@@ -127,6 +129,13 @@ class ClimateController:
         self._active_target: float | None = None
         self._pending_target: float | None = None
         self._pending_weekly_id: str | None = None
+        # What the running session (and a waiting replacement) asks for besides
+        # the temperature: (front defrost, rear window and mirrors heating).
+        self._front_defrost = False
+        self._rear_heater = False
+        self._pending_options = (False, False)
+        self._rear_sent = False
+        self._owned_defrost = False
 
     # --- configuration -------------------------------------------------------
     def _entity(self, key: str) -> str | None:
@@ -241,7 +250,13 @@ class ClimateController:
         await self._store.async_remove()
 
     async def async_save_weekly(
-        self, at: str, days: list[int], temperature: float, schedule_id: str | None = None
+        self,
+        at: str,
+        days: list[int],
+        temperature: float,
+        schedule_id: str | None = None,
+        front_defrost: bool | None = None,
+        rear_heater: bool | None = None,
     ) -> None:
         """Create or edit a weekly schedule, without changing the car."""
         if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", at):
@@ -254,6 +269,13 @@ class ClimateController:
         )
         if schedule_id is not None and existing is None:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="weekly_not_found")
+        # An edit that does not mention an option keeps what the schedule had.
+        previous = existing or {}
+        if front_defrost is None:
+            front_defrost = bool(previous.get("front_defrost", False))
+        if rear_heater is None:
+            rear_heater = bool(previous.get("rear_heater", False))
+        self._validate_options(front_defrost, rear_heater)
         days = sorted(set(days))
         if any(
             s["id"] != schedule_id and s["time"] == at and set(s["days"]) & set(days)
@@ -265,6 +287,8 @@ class ClimateController:
             "time": at,
             "days": days,
             "temperature": temperature,
+            "front_defrost": front_defrost,
+            "rear_heater": rear_heater,
             "enabled": existing.get("enabled", True) if existing else True,
         }
         self.weekly_schedules = [
@@ -274,6 +298,15 @@ class ClimateController:
         self._schedule_weekly()
         await self._save()
         self._changed()
+
+    def _validate_options(self, front_defrost: bool, rear_heater: bool) -> None:
+        """The car's defrost switches must be set up for what is asked."""
+        if (front_defrost and not self._entity(CONF_FRONT_DEFROST)) or (
+            rear_heater and not self._entity(CONF_REAR_DEFROST)
+        ):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="weekly_option_unavailable"
+            )
 
     def _validate_weekly_temperature(self, temperature: float) -> None:
         if not math.isfinite(temperature):
@@ -355,7 +388,13 @@ class ClimateController:
         self._weekly_timer = None
         self._schedule_weekly()
         was_running = self.running
-        self._launch(now, schedule["temperature"], schedule_id=schedule["id"])
+        self._launch(
+            now,
+            schedule["temperature"],
+            schedule_id=schedule["id"],
+            front_defrost=bool(schedule.get("front_defrost", False)),
+            rear_heater=bool(schedule.get("rear_heater", False)),
+        )
         if was_running:
             self.entry.async_create_background_task(
                 self.hass, self._save(), name=f"{DOMAIN} save weekly occurrence"
@@ -382,16 +421,25 @@ class ClimateController:
     # --- timer and session task ----------------------------------------------
     @callback
     def _launch(
-        self, start: datetime, target: float, *, schedule_id: str | None = None
+        self,
+        start: datetime,
+        target: float,
+        *,
+        schedule_id: str | None = None,
+        front_defrost: bool = False,
+        rear_heater: bool = False,
     ) -> None:
         if self.running:
             self._pending_target = target
+            self._pending_options = (front_defrost, rear_heater)
             self._pending_weekly_id = schedule_id
             self._changed()
             return
         self.running = True
         self._active_start = start
         self._active_target = target
+        self._front_defrost = front_defrost
+        self._rear_heater = rear_heater
         self._pending_target = None
         self._pending_weekly_id = None
         self._cancel_reason = None
@@ -411,6 +459,8 @@ class ClimateController:
         self.mode = None
         self.starts = 0
         self._owned = False
+        self._owned_defrost = False
+        self._rear_sent = False
         self.deadline = self._active_start + timedelta(
             minutes=self._setting(CONF_MAX_SESSION_MINUTES, DEFAULT_MAX_SESSION_MINUTES)
         )
@@ -423,6 +473,7 @@ class ClimateController:
             self._watch_takeover()
             assert self._active_target is not None
             self._validate_weekly_temperature(self._active_target)
+            self._validate_options(self._front_defrost, self._rear_heater)
             result, detail = await self._session()
         except asyncio.CancelledError:
             result, detail = self._cancel_reason or (RESULT_CANCELLED, {})
@@ -502,7 +553,9 @@ class ClimateController:
             running = self._owned and snapshot.ac_on is True
             if self._pending_target is not None and not running:
                 self._validate_weekly_temperature(self._pending_target)
+                self._validate_options(*self._pending_options)
                 self._active_target = self._pending_target
+                self._front_defrost, self._rear_heater = self._pending_options
                 self._pending_target = None
                 self._pending_weekly_id = None
                 self.mode = None
@@ -514,6 +567,7 @@ class ClimateController:
                 self._active_target,
                 mode=self.mode,
                 min_battery=self._setting(CONF_MIN_BATTERY, DEFAULT_MIN_BATTERY),
+                heat_only=self._front_defrost,
             )
             if self._pending_target is not None and running and decision.action != ABORT:
                 if self._remaining() <= 0:
@@ -551,7 +605,9 @@ class ClimateController:
         if running:
             await self._sleep(min(RECHECK_SECONDS, remaining))
             return None
-        if self.starts >= self.max_starts:
+        # The rear heater is one more command, so a start needs room for both.
+        needed = 2 if self._rear_heater and not self._rear_sent else 1
+        if self.starts + needed > self.max_starts:
             return RESULT_MAX_STARTS, {"starts": self.starts}
         if failure := await self._start_climate():
             return failure, {}
@@ -570,7 +626,6 @@ class ClimateController:
     def _snapshot(self) -> Snapshot:
         plug = self._state(CONF_PLUG)
         lock = self._state(CONF_LOCK)
-        ac = self._state(CONF_AC_SWITCH)
         doors = tuple(
             _on_off(self.hass.states.get(door))
             for door in self.config.get(CONF_DOORS) or []
@@ -581,8 +636,20 @@ class ClimateController:
             plugged=_on_off(plug) if plug else None,
             lock_state=lock.state if lock else None,
             doors_open=doors,
-            ac_on=_on_off(ac),
+            ac_on=self._climate_on(),
         )
+
+    def _climate_on(self) -> bool | None:
+        """Whether the climate runs: the AC, or the front defrost when set up.
+
+        A defrost started by someone else is local control just as an AC is.
+        """
+        readings = [_on_off(self._state(CONF_AC_SWITCH))]
+        if self._entity(CONF_FRONT_DEFROST):
+            readings.append(_on_off(self._state(CONF_FRONT_DEFROST)))
+        if True in readings:
+            return True
+        return None if None in readings else False
 
     def _temperature(self) -> float | None:
         value = _float(self._state(CONF_TEMPERATURE))
@@ -657,41 +724,77 @@ class ClimateController:
         return state.state if state else None
 
     async def _start_climate(self) -> str | None:
-        """Set the temperature, then switch on; a result code on failure."""
+        """Heat the rear window if asked, then start the climate; a result code on failure.
+
+        Front defrost runs at the car's own fixed temperature, so the target
+        is only written for a plain AC start.
+        """
+        if self._rear_heater and not self._rear_sent:
+            if failure := await self._start_rear_heater():
+                return failure
         marker = self._error_marker()
-        number = self._state(CONF_TARGET_NUMBER)
         assert self._active_target is not None
-        if _float(number) != self._active_target:
-            await self.hass.services.async_call(
-                "number",
-                "set_value",
-                {"entity_id": self.config[CONF_TARGET_NUMBER], "value": self._active_target},
-                blocking=True,
-            )
+        if self._front_defrost:
+            switch = self.config[CONF_FRONT_DEFROST]
+        else:
+            switch = self.config[CONF_AC_SWITCH]
+            number = self._state(CONF_TARGET_NUMBER)
+            if _float(number) != self._active_target:
+                await self.hass.services.async_call(
+                    "number",
+                    "set_value",
+                    {"entity_id": self.config[CONF_TARGET_NUMBER], "value": self._active_target},
+                    blocking=True,
+                )
         await self.hass.services.async_call(
             "switch",
             "turn_on",
-            {"entity_id": self.config[CONF_AC_SWITCH]},
+            {"entity_id": switch},
             blocking=True,
         )
         # Counted when sent: the car's budget is spent whether or not it agrees.
         self.starts += 1
         self._owned = True
-        ac_entity = self.config[CONF_AC_SWITCH]
+        self._owned_defrost = self._front_defrost
         error_entity = self._entity(CONF_ERROR_EVENT)
         await self._wait_until(
-            lambda: self._ac_on() or self._error_marker() != marker,
+            lambda: self._climate_running() or self._error_marker() != marker,
             COMMAND_TIMEOUT,
-            [e for e in (ac_entity, error_entity) if e],
+            [e for e in (switch, error_entity) if e],
         )
         if self._error_marker() != marker:
             self._owned = False
             return RESULT_COMMAND_REFUSED
-        if not self._ac_on():
+        if not self._climate_running():
             self._owned = False
             return RESULT_COMMAND_UNCONFIRMED
         self.state = STATE_RUNNING
         self._changed()
+        return None
+
+    async def _start_rear_heater(self) -> str | None:
+        """Switch on the rear window and mirrors heating, once per session.
+
+        The car ends it by itself, so it is never switched off from here. It
+        costs one of the car's commands, which is counted like a start.
+        """
+        marker = self._error_marker()
+        switch = self.config[CONF_REAR_DEFROST]
+        await self.hass.services.async_call(
+            "switch", "turn_on", {"entity_id": switch}, blocking=True
+        )
+        self.starts += 1
+        self._rear_sent = True
+        error_entity = self._entity(CONF_ERROR_EVENT)
+        await self._wait_until(
+            lambda: self._rear_heater_on() or self._error_marker() != marker,
+            COMMAND_TIMEOUT,
+            [e for e in (switch, error_entity) if e],
+        )
+        if self._error_marker() != marker:
+            return RESULT_COMMAND_REFUSED
+        if not self._rear_heater_on():
+            return RESULT_COMMAND_UNCONFIRMED
         return None
 
     async def _stop(self) -> str | None:
@@ -703,25 +806,29 @@ class ClimateController:
         if not self._owned:
             return None
         marker = self._error_marker()
+        switch = self.config[CONF_FRONT_DEFROST if self._owned_defrost else CONF_AC_SWITCH]
         await self.hass.services.async_call(
             "switch",
             "turn_off",
-            {"entity_id": self.config[CONF_AC_SWITCH]},
+            {"entity_id": switch},
             blocking=True,
         )
         error_entity = self._entity(CONF_ERROR_EVENT)
         await self._wait_until(
-            lambda: not self._ac_on() or self._error_marker() != marker,
+            lambda: not self._climate_running() or self._error_marker() != marker,
             COMMAND_TIMEOUT,
-            [e for e in (self.config[CONF_AC_SWITCH], error_entity) if e],
+            [e for e in (switch, error_entity) if e],
         )
         self._owned = False
         if self._error_marker() != marker:
             return RESULT_COMMAND_REFUSED
         return None
 
-    def _ac_on(self) -> bool:
-        return _on_off(self._state(CONF_AC_SWITCH)) is True
+    def _climate_running(self) -> bool:
+        return self._climate_on() is True
+
+    def _rear_heater_on(self) -> bool:
+        return _on_off(self._state(CONF_REAR_DEFROST)) is True
 
     # --- giving control back -------------------------------------------------
     def _watch_takeover(self) -> None:

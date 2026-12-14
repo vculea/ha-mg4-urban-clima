@@ -85,12 +85,14 @@ def decide(
     *,
     mode: str | None,
     min_battery: float,
+    heat_only: bool = False,
 ) -> Decision:
     """Whether to (re)start the climate, finish, or give up.
 
     ``mode`` is None for the first decision of a session and the session's
     mode afterwards, so a run that overshoots ends instead of flipping to
-    the opposite mode.
+    the opposite mode. ``heat_only`` is for a run that can only warm (front
+    defrost): a car already warmer than the target is left alone.
     """
     problem = check_car(snapshot)
     if problem:
@@ -111,7 +113,7 @@ def decide(
 
     if mode is None:
         mode = mode_for(snapshot.temperature, target)
-        if mode is None:
+        if mode is None or (heat_only and mode == COOL):
             return Decision(FINISH, result=RESULT_ALREADY_AT_TARGET)
     elif target_reached(mode, snapshot.temperature, target):
         return Decision(FINISH, mode=mode)

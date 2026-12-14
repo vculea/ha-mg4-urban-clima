@@ -12,7 +12,7 @@ from homeassistant.util import dt as dt_util
 from custom_components.mg4_urban_clima.const import DOMAIN, RESULT_MAX_STARTS, RESULT_UNLOCKED
 from custom_components.mg4_urban_clima.weekly import next_occurrence
 
-from .conftest import AC, TARGET_NUMBER, advance, controller_of, setup_entry
+from .conftest import AC, DEFROST_ENTITIES, TARGET_NUMBER, advance, controller_of, setup_entry
 
 
 def future_minute(minutes: int) -> datetime:
@@ -26,7 +26,15 @@ async def test_weekly_crud_and_reload(hass, car):
     schedule_id = controller.weekly_schedules[0]["id"]
     await controller.async_save_weekly("08:30", [2], 22, schedule_id)
     assert hass.states.get("sensor.mg4_session").attributes["weekly_schedules"] == [
-        {"id": schedule_id, "time": "08:30", "days": [2], "temperature": 22, "enabled": True}
+        {
+            "id": schedule_id,
+            "time": "08:30",
+            "days": [2],
+            "temperature": 22,
+            "front_defrost": False,
+            "rear_heater": False,
+            "enabled": True,
+        }
     ]
     assert await hass.config_entries.async_reload(entry.entry_id)
     controller = controller_of(hass, entry)
@@ -51,6 +59,27 @@ async def test_weekly_services_create_edit_and_delete(hass, car):
         blocking=True,
     )
     assert not controller.weekly_schedules
+
+
+async def test_weekly_options_need_the_switches_to_be_set_up(hass, car):
+    controller = controller_of(hass, await setup_entry(hass))
+    with pytest.raises(ServiceValidationError):
+        await controller.async_save_weekly("07:30", [0], 21, front_defrost=True)
+    with pytest.raises(ServiceValidationError):
+        await controller.async_save_weekly("07:30", [0], 21, rear_heater=True)
+    assert not controller.weekly_schedules
+
+
+async def test_weekly_options_survive_an_edit_that_does_not_mention_them(hass, car):
+    controller = controller_of(hass, await setup_entry(hass, DEFROST_ENTITIES))
+    await controller.async_save_weekly("07:30", [0], 21, front_defrost=True, rear_heater=True)
+    schedule_id = controller.weekly_schedules[0]["id"]
+    await controller.async_save_weekly("08:30", [0], 22, schedule_id)
+    assert controller.weekly_schedules[0]["front_defrost"] is True
+    assert controller.weekly_schedules[0]["rear_heater"] is True
+    await controller.async_save_weekly("08:30", [0], 22, schedule_id, front_defrost=False)
+    assert controller.weekly_schedules[0]["front_defrost"] is False
+    assert controller.weekly_schedules[0]["rear_heater"] is True
 
 
 async def test_weekly_rejects_invalid_and_conflicting_schedules(hass, car):

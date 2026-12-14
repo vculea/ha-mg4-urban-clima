@@ -33,13 +33,22 @@ Weekly times use Home Assistant's configured time zone. They survive restarts, b
 
 If a new occurrence arrives during a session, the latest temperature is applied after the current car cycle ends. MG SAIC does not send a new temperature to the car until the next AC command. The existing session's time and start limits continue to apply, so a replacement may not run if a limit is reached. Safety checks remain in force.
 
-Actions `mg4_urban_clima.save_weekly_schedule`, `mg4_urban_clima.delete_weekly_schedule` and `mg4_urban_clima.set_weekly_schedule_enabled` also target the *Session* sensor. Weekdays are 0–6, Monday through Sunday; the save action accepts `time` in `HH:MM` format, `days`, `temperature`, and optionally `schedule_id` for editing. The enable action accepts `schedule_id` and `enabled`.
+Actions `mg4_urban_clima.save_weekly_schedule`, `mg4_urban_clima.delete_weekly_schedule` and `mg4_urban_clima.set_weekly_schedule_enabled` also target the *Session* sensor. Weekdays are 0–6, Monday through Sunday; the save action accepts `time` in `HH:MM` format, `days`, `temperature`, optionally `front_defrost` and `rear_heater` (see below), and optionally `schedule_id` for editing. An edit that leaves out an option keeps what the schedule had. The enable action accepts `schedule_id` and `enabled`.
+
+### Front defrost and rear window heating
+
+Each schedule can also start, independently of each other:
+
+- **Front defrost**, used instead of the air conditioning. The car runs it at its own fixed 22 °C and ends it after about 10 minutes, so the schedule's temperature only decides when to stop (and the session is skipped if the car is already warmer than it). The car refuses it while the air conditioning runs, so it is only started when nothing else is running.
+- **Rear window and mirrors heating**, switched on once, before the climate. It uses one of the car's commands, which counts towards the start limit; the car ends it by itself and this integration never switches it off. With the default limit of 2 that leaves one command for stopping but no second start.
+
+Both need the *Front defrost* and *Rear window defrost* switches of MG SAIC, which are found automatically and can be corrected in the integration's options. The card shows the options only when the switches are set up. A front defrost started by someone else counts as local control, like the air conditioning.
 
 ## How a session runs
 
 1. At the start time it asks the car to refresh (MG SAIC's *Update vehicle data* button) and waits for **live** data whose interior temperature was written after the refresh. If that does not happen it retries a few times, then stops and notifies you.
 2. It starts only if the car is locked, all doors are closed, nobody else has the climate on, and the battery is at least 20% (not required when plugged in). If the car is already at the target (heating: at or above it; cooling: at or below it, no tolerance) nothing is sent.
-3. It sets the target temperature, then switches the air conditioning on, and checks the car's *Command errors* event.
+3. If the schedule asks for it, it first switches on the rear window and mirrors heating. Then it sets the target temperature and switches the air conditioning on (or starts the front defrost instead), and checks the car's *Command errors* event.
 4. The car ends a remote run by itself after about 10 minutes. A little after that it refreshes again: target reached → done; otherwise it starts again, up to the start limit (default 2) and the session ceiling (default 60 minutes).
 5. If the car is unlocked, a door opens, someone else controls the climate, the data cannot be trusted, or a command is refused or unconfirmed, it **hands control back**: no further commands, and a persistent notification says why.
 

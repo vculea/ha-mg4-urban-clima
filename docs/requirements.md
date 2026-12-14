@@ -35,6 +35,10 @@ Ce a cerut proprietarul pentru MG4 Urban Clima. Detaliile și limitările sunt �
 - Acțiunile de adăugare, editare și ștergere a programărilor sunt butoane compacte cu pictograme.
 - Fiecare programare săptămânală poate fi dezactivată și reactivată individual, fără a fi ștearsă; când este dezactivată, pornirile ei viitoare nu se execută.
 - Dacă o programare începe în timpul unei sesiuni, noua temperatură se aplică după ciclul curent, dacă limitele și verificările de siguranță permit.
+- Fiecare programare poate cere, opțional și independent, dezaburirea față și încălzirea lunetei (care încălzește și oglinzile); ambele pornesc la începutul sesiunii, când rulează programarea.
+- Dezaburirea față ține locul aerului condiționat în acea sesiune și rulează la temperatura fixă a mașinii; temperatura programării stabilește doar când se oprește. Dacă mașina este deja mai caldă decât temperatura programării, nu se pornește nimic.
+- Încălzirea lunetei și a oglinzilor consumă o comandă SAIC, numărată la limita de porniri; se trimite o singură dată pe sesiune, înaintea climatizării, și nu se oprește din integrare.
+- O dezaburire pornită de altcineva se consideră control local, ca aerul condiționat.
 - Notificările sunt notificări persistente Home Assistant.
 - Dacă MG SAIC redenumește entitățile mașinii (de exemplu la o versiune nouă), integrarea le regăsește automat după finalul numelui (de exemplu „_interior_temperature”), la pornire și la deschiderea setărilor, fără a atinge entitățile care există încă sau pe cele lăsate goale de utilizator.
 - La apăsarea unui rând din secțiunea de încărcare (baterie, timp de încărcare, stare/putere, întrerupătorul încărcătorului, limita de curent, putere rețea), cardul deschide fereastra Home Assistant a entității respective, cu istoricul ei; comutatorul și cursorul își păstrează comportamentul.

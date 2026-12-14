@@ -48,6 +48,8 @@ interface WeeklySchedule {
   time: string;
   days: number[];
   temperature: number;
+  front_defrost?: boolean;
+  rear_heater?: boolean;
   enabled?: boolean;
 }
 
@@ -94,6 +96,8 @@ class Mg4UrbanClimaCard extends LitElement {
     _weeklyTime: { state: true },
     _weeklyTemperature: { state: true },
     _weeklyDays: { state: true },
+    _weeklyFrontDefrost: { state: true },
+    _weeklyRearHeater: { state: true },
   };
 
   private _hass?: Hass;
@@ -119,6 +123,8 @@ class Mg4UrbanClimaCard extends LitElement {
   private _weeklyTime = '';
   private _weeklyTemperature = '21';
   private _weeklyDays: number[] = [];
+  private _weeklyFrontDefrost = false;
+  private _weeklyRearHeater = false;
 
   static getConfigElement(): HTMLElement {
     return document.createElement(`${CARD}-editor`);
@@ -421,6 +427,12 @@ class Mg4UrbanClimaCard extends LitElement {
                       ${schedule.enabled === false
                         ? html`<span class="schedule-badge">${t.schedule_disabled}</span>`
                         : nothing}
+                      ${schedule.front_defrost
+                        ? html`<span class="schedule-badge">${t.front_defrost}</span>`
+                        : nothing}
+                      ${schedule.rear_heater
+                        ? html`<span class="schedule-badge">${t.rear_heater}</span>`
+                        : nothing}
                       <span class="detail schedule-days">${schedule.days.map((day) => t.weekdays[day]).join(' · ')}</span>
                     </div>
                     <div class="schedule-actions">
@@ -468,6 +480,22 @@ class Mg4UrbanClimaCard extends LitElement {
                     ?disabled=${this._busy}
                     @click=${() => this._toggleDay(index)}>${day}</button>`)}
                 </div>
+                ${a.front_defrost_available || a.rear_heater_available
+                  ? html`<div class="label">${t.schedule_options}</div>
+                    <div class="day-list">
+                      ${a.front_defrost_available
+                        ? html`<button class="day ${this._weeklyFrontDefrost ? 'selected' : ''}"
+                            aria-pressed=${this._weeklyFrontDefrost} ?disabled=${this._busy}
+                            @click=${() => { this._weeklyFrontDefrost = !this._weeklyFrontDefrost; this._error = ''; }}>${t.front_defrost}</button>`
+                        : nothing}
+                      ${a.rear_heater_available
+                        ? html`<button class="day ${this._weeklyRearHeater ? 'selected' : ''}"
+                            aria-pressed=${this._weeklyRearHeater} ?disabled=${this._busy}
+                            @click=${() => { this._weeklyRearHeater = !this._weeklyRearHeater; this._error = ''; }}>${t.rear_heater}</button>`
+                        : nothing}
+                    </div>
+                    ${this._weeklyFrontDefrost ? html`<div class="detail">${t.front_defrost_hint}</div>` : nothing}`
+                  : nothing}
                 <div class="buttons">
                   <button class="primary" ?disabled=${this._busy} @click=${this._saveWeekly}>${t.save_schedule}</button>
                   <button ?disabled=${this._busy} @click=${() => { this._weeklyEditing = null; this._error = ''; }}>${t.cancel}</button>
@@ -516,6 +544,8 @@ class Mg4UrbanClimaCard extends LitElement {
     this._weeklyTime = schedule?.time ?? '';
     this._weeklyTemperature = String(schedule?.temperature ?? 21);
     this._weeklyDays = [...(schedule?.days ?? [])];
+    this._weeklyFrontDefrost = schedule?.front_defrost ?? false;
+    this._weeklyRearHeater = schedule?.rear_heater ?? false;
     this._error = '';
   }
 
@@ -541,6 +571,8 @@ class Mg4UrbanClimaCard extends LitElement {
         time: this._weeklyTime,
         days: this._weeklyDays,
         temperature: Number(this._weeklyTemperature),
+        front_defrost: Boolean(a.front_defrost_available) && this._weeklyFrontDefrost,
+        rear_heater: Boolean(a.rear_heater_available) && this._weeklyRearHeater,
       };
       if (this._weeklyEditing) data.schedule_id = this._weeklyEditing;
       if (await this._call('save_weekly_schedule', data)) this._weeklyEditing = null;
